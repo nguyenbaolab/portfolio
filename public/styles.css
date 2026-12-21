@@ -424,11 +424,21 @@ html.js body:not(.plain) .stitch {
   border-left: 3px solid var(--amber);
 }
 
-.slip summary {
+.slip-toggle {
+  display: block;
+  width: 100%;
   min-height: 2.75rem;
   padding: 0.75rem 1rem;
-  cursor: pointer;
+  border: 0;
+  background: transparent;
   color: var(--silk);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html.js body:not(.plain) .slip.is-folded .slip-body {
+  display: none;
 }
 
 .slip-body {
@@ -591,6 +601,10 @@ body.plain #speech {
   html.js body:not(.plain) .stitch {
     clip-path: none;
   }
+
+  html.js body:not(.plain) .slip.is-folded .slip-body {
+    display: block;
+  }
 }
 
 @media print {
@@ -628,5 +642,9 @@ body.plain #speech {
 
   .stitch {
     clip-path: none !important;
+  }
+
+  .slip-body {
+    display: block !important;
   }
 }

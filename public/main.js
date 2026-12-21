@@ -87,7 +87,7 @@
   function linesFor(index) {
     var stop = stops[index];
     if (stop && stop.id === "awards") {
-      var openSlip = document.querySelector("#awards details[open]");
+      var openSlip = document.querySelector("#awards .slip:not(.is-folded)");
       if (openSlip && openSlip.getAttribute("data-line")) return [openSlip.getAttribute("data-line")];
     }
     if (!stop || (index <= 0 && !traveling)) return OPENING;
@@ -147,9 +147,21 @@
     }
     var index = traveling ? heading : stopIndex;
     var pack = beatLine && !traveling ? [beatLine] : linesFor(index);
-    speechText.textContent = pack[lineIndex % pack.length];
-    speech.hidden = false;
-    document.body.classList.toggle("is-farewell", !traveling && stops[stopIndex] && stops[stopIndex].id === "contact");
+    var nextText = pack[lineIndex % pack.length];
+    if (speechText.textContent !== nextText) speechText.textContent = nextText;
+    if (speech.hidden) speech.hidden = false;
+    var farewell = !traveling && stops[stopIndex] && stops[stopIndex].id === "contact";
+    if (document.body.classList.contains("is-farewell") !== farewell) {
+      document.body.classList.toggle("is-farewell", farewell);
+    }
+  }
+
+  function setNotesOpen(open) {
+    Array.prototype.forEach.call(document.querySelectorAll("#awards .slip"), function (slip) {
+      slip.classList.toggle("is-folded", !open);
+      var button = slip.querySelector(".slip-toggle");
+      if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+    });
   }
 
   function setStop(next, silent) {
@@ -430,7 +442,9 @@
       else arrived = stopIndex;
     }
 
-    traveling = !reduce && moving && activeT < 0.84;
+    var atEnd = window.scrollY >= Math.max(0, (document.documentElement.scrollHeight || 0) - viewH) - 2;
+    if (!reduce && atEnd && points.length) arrived = points.length - 1;
+    traveling = !reduce && moving && activeT < 0.84 && !atEnd;
     var mood = "perch";
     var clock = now || 0;
     if (clock < hopUntil) mood = "hop";
@@ -511,8 +525,10 @@
       stopLoop();
       speech.hidden = true;
       if (studyLine) studyLine.style.setProperty("--stitch", "100%");
+      setNotesOpen(true);
     } else {
       closed = false;
+      if (!reduce) setNotesOpen(false);
       renderSpeech();
       start();
     }
@@ -582,18 +598,21 @@
     });
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll("#awards details"), function (slip) {
-    slip.addEventListener("toggle", function () {
-      if (!slip.open) {
-        renderSpeech();
-        return;
+  Array.prototype.forEach.call(document.querySelectorAll("#awards .slip-toggle"), function (button) {
+    button.addEventListener("click", function () {
+      if (reduce || plain) return;
+      var slip = button.closest(".slip");
+      var folded = !slip.classList.contains("is-folded");
+      slip.classList.toggle("is-folded", folded);
+      button.setAttribute("aria-expanded", folded ? "false" : "true");
+      if (!folded) {
+        hopUntil = performance.now() + 640;
+        beatLine = "";
+        lineIndex = 0;
+        closed = false;
+        ding();
       }
-      hopUntil = performance.now() + 640;
-      beatLine = "";
-      lineIndex = 0;
-      closed = false;
       renderSpeech();
-      ding();
     });
   });
 
@@ -619,6 +638,8 @@
   if (reduceQuery.addEventListener) {
     reduceQuery.addEventListener("change", function () {
       reduce = reduceQuery.matches;
+      if (reduce || plain) setNotesOpen(true);
+      else setNotesOpen(false);
       stopLoop();
       start();
     });
@@ -630,6 +651,7 @@
     }).catch(function () {});
   }
 
+  if (!reduce) setNotesOpen(false);
   resize();
   syncStitch();
   renderSpeech();
