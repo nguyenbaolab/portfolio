@@ -136,7 +136,8 @@ main,
 
 .opening,
 .project-wrap,
-.path-wrap,
+.study-wrap,
+.awards-wrap,
 .contact-wrap,
 .site-footer {
   padding-left: 1.25rem;
@@ -235,7 +236,8 @@ html.js body:not(.plain) .perch {
 
 html.js body:not(.plain) .hero,
 html.js body:not(.plain) .project-wrap,
-html.js body:not(.plain) .path-wrap,
+html.js body:not(.plain) .study-wrap,
+html.js body:not(.plain) .awards-wrap,
 html.js body:not(.plain) .contact-wrap {
   display: grid;
   grid-template-columns: minmax(0, 40rem) 8.5rem;
@@ -244,14 +246,16 @@ html.js body:not(.plain) .contact-wrap {
 }
 
 html.js body:not(.plain) .project-wrap,
-html.js body:not(.plain) .path-wrap,
+html.js body:not(.plain) .study-wrap,
+html.js body:not(.plain) .awards-wrap,
 html.js body:not(.plain) .contact-wrap {
   align-items: start;
   grid-template-columns: minmax(0, 36rem) 8.5rem;
 }
 
 .project-wrap,
-.path-wrap {
+.study-wrap,
+.awards-wrap {
   padding-top: 28vh;
   padding-bottom: 3.5rem;
   scroll-margin-top: 4.5rem;
@@ -264,7 +268,8 @@ html.js body:not(.plain) .contact-wrap {
 }
 
 #opening,
-#path,
+#study,
+#awards,
 #contact {
   scroll-margin-top: 4.5rem;
 }
@@ -364,59 +369,84 @@ html.js .scrub {
   background: #808a76;
 }
 
-.beat-caption {
-  min-height: 1.5em;
-  margin: 0.15rem 0 0;
-  color: var(--silk);
+.beat-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
 }
 
-.unroll-list {
-  list-style: none;
-  margin: 0.4rem 0 0;
-  padding: 0;
+.beat-list li {
+  margin: 0.35rem 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid #3c463a;
+}
+
+html.js body:not(.plain) .beat-list li {
+  color: var(--quiet);
+}
+
+html.js body:not(.plain) .beat-list li.is-on {
+  color: var(--silk);
+  border-left-color: var(--amber);
+}
+
+.meter {
+  display: none;
+  height: 2px;
+  margin: 0.35rem 0 0.15rem;
+  background: #3c463a;
+}
+
+html.js .meter {
+  display: block;
+}
+
+.meter-fill {
+  display: block;
+  width: 8%;
+  height: 2px;
+  background: var(--silk);
+}
+
+.stitch {
   max-width: 38rem;
 }
 
-.unroll {
-  position: relative;
-  margin: 0.7rem 0;
-  padding-left: 0.95rem;
+html.js body:not(.plain) .stitch {
+  clip-path: inset(0 calc(100% - var(--stitch, 100%)) 0 0);
 }
 
-.unroll::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 0.4rem;
-  height: 0.4rem;
-  background: #6e8f62;
+.slip {
+  max-width: 36rem;
+  margin: 0.7rem 0 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
 }
 
-html.js body:not(.plain) .unroll {
-  max-height: 0;
+.slip summary {
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  color: var(--silk);
+}
+
+.slip-body {
+  padding: 0 1rem 0.9rem;
+}
+
+.slip-body p {
   margin: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  opacity: 0;
-  overflow: hidden;
-  transform: translateY(0.6rem);
 }
 
-html.js body:not(.plain) .unroll::before {
-  opacity: 0;
+.farewell {
+  color: var(--silk);
 }
 
-html.js body:not(.plain) .unroll.is-open {
-  max-height: 16rem;
-  margin: 0.7rem 0;
-  opacity: 1;
-  overflow: visible;
-  transform: none;
-}
-
-html.js body:not(.plain) .unroll.is-open::before {
-  opacity: 1;
+body.is-farewell #speech {
+  width: min(18.5rem, calc(100% - 1.25rem));
+  border-color: var(--amber);
+  background: #1c261f;
 }
 
 .site-footer {
@@ -503,7 +533,8 @@ body.plain #speech {
   .hud,
   .opening,
   .project-wrap,
-  .path-wrap,
+  .study-wrap,
+  .awards-wrap,
   .contact-wrap,
   .site-footer {
     padding-left: 7vw;
@@ -523,7 +554,8 @@ body.plain #speech {
 
   html.js body:not(.plain) .hero,
   html.js body:not(.plain) .project-wrap,
-  html.js body:not(.plain) .path-wrap,
+  html.js body:not(.plain) .study-wrap,
+  html.js body:not(.plain) .awards-wrap,
   html.js body:not(.plain) .contact-wrap {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -552,21 +584,12 @@ body.plain #speech {
 
   .thread-link::before,
   .card,
-  .unroll {
+  .stitch {
     transition: none;
   }
 
-  html.js body:not(.plain) .unroll,
-  html.js body:not(.plain) .unroll.is-open {
-    max-height: none;
-    margin: 0.7rem 0;
-    opacity: 1;
-    overflow: visible;
-    transform: none;
-  }
-
-  html.js body:not(.plain) .unroll::before {
-    opacity: 1;
+  html.js body:not(.plain) .stitch {
+    clip-path: none;
   }
 }
 
@@ -603,10 +626,7 @@ body.plain #speech {
     border: 1px solid #999;
   }
 
-  .unroll {
-    max-height: none !important;
-    opacity: 1 !important;
-    overflow: visible !important;
-    transform: none !important;
+  .stitch {
+    clip-path: none !important;
   }
 }

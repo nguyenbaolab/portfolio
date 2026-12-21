@@ -11,7 +11,8 @@
   var plainBtn = document.getElementById("plain");
   var perches = Array.prototype.slice.call(document.querySelectorAll(".perch"));
   var stops = Array.prototype.slice.call(document.querySelectorAll(".stop"));
-  var unrolls = Array.prototype.slice.call(document.querySelectorAll(".unroll"));
+  var studyLine = document.getElementById("study-line");
+  var stitchPull = document.getElementById("stitch-pull");
 
   var OPENING = [
     "Scroll. I will take the thread through the projects.",
@@ -61,6 +62,14 @@
   var stopIndex = 0;
   var lineIndex = 0;
   var closed = false;
+  var traveling = false;
+  var heading = 0;
+  var beatLine = "";
+  var hopUntil = 0;
+  var surpriseUntil = 0;
+  var seenSurprise = false;
+  var stitchTouched = false;
+  var SAG = [78, 46, 92, 38, 64, 30, 24, 18];
   var near = false;
   var pointerX = 0.5;
   var pointerY = 0.5;
@@ -76,16 +85,19 @@
   }
 
   function linesFor(index) {
-    if (index <= 0) return OPENING;
     var stop = stops[index];
-    if (!stop) return OPENING;
-    if (stop.id === "path") {
-      return unrolls.map(function (el) {
-        return el.getAttribute("data-line");
-      });
+    if (stop && stop.id === "awards") {
+      var openSlip = document.querySelector("#awards details[open]");
+      if (openSlip && openSlip.getAttribute("data-line")) return [openSlip.getAttribute("data-line")];
     }
-    var line = stop.getAttribute("data-line");
-    return line ? [line] : OPENING;
+    if (!stop || (index <= 0 && !traveling)) return OPENING;
+    if (traveling) {
+      var travel = stop.getAttribute("data-travel");
+      if (travel) return [travel];
+    }
+    if (index <= 0) return OPENING;
+    var land = stop.getAttribute("data-land") || stop.getAttribute("data-line");
+    return land ? [land] : OPENING;
   }
 
   function resize() {
@@ -112,8 +124,8 @@
     };
   }
 
-  function silkPoint(u, a, b) {
-    var sag = reduce ? 0 : Math.sin(u * Math.PI) * 64;
+  function silkPoint(u, a, b, sagAmt) {
+    var sag = reduce ? 0 : Math.sin(u * Math.PI) * (sagAmt || 64);
     return {
       x: a.x + (b.x - a.x) * u,
       y: a.y + (b.y - a.y) * u + sag
@@ -133,16 +145,25 @@
       speech.hidden = true;
       return;
     }
-    var pack = linesFor(stopIndex);
+    var index = traveling ? heading : stopIndex;
+    var pack = beatLine && !traveling ? [beatLine] : linesFor(index);
     speechText.textContent = pack[lineIndex % pack.length];
     speech.hidden = false;
+    document.body.classList.toggle("is-farewell", !traveling && stops[stopIndex] && stops[stopIndex].id === "contact");
   }
 
   function setStop(next, silent) {
     if (next === stopIndex) return;
+    var previous = stops[stopIndex];
     stopIndex = next;
     lineIndex = 0;
+    beatLine = "";
     closed = false;
+    var nextStop = stops[stopIndex];
+    if (nextStop && nextStop.id === "muisti" && previous && previous.id !== "muisti" && !seenSurprise) {
+      seenSurprise = true;
+      surpriseUntil = performance.now() + 1500;
+    }
     renderSpeech();
     if (!silent) ding();
   }
@@ -152,23 +173,42 @@
     ctx.fillRect(left + Math.round(sx) * pix, top + Math.round(sy) * pix, pix, pix);
   }
 
-  function drawLedge(x, y) {
+  function drawLedge(x, y, wide) {
+    var half = wide ? 78 : 48;
+    var deep = wide ? 70 : 56;
     ctx.fillStyle = "#3c463a";
-    ctx.fillRect(Math.round(x - 48), Math.round(y + 34), 96, 6);
+    ctx.fillRect(Math.round(x - half), Math.round(y + 34), half * 2, 6);
     ctx.fillStyle = "#262e26";
-    ctx.fillRect(Math.round(x - 56), Math.round(y + 40), 112, 6);
+    ctx.fillRect(Math.round(x - half - 8), Math.round(y + 40), half * 2 + 16, wide ? 8 : 6);
     ctx.fillStyle = "#6e8f62";
     ctx.fillRect(Math.round(x - 24), Math.round(y + 34), 6, 6);
     ctx.fillRect(Math.round(x + 18), Math.round(y + 34), 6, 6);
+    if (wide) ctx.fillRect(Math.round(x - deep), Math.round(y + 34), 6, 6);
   }
 
-  function drawCreature(cx, cy, phase, moving) {
+  function drawNest(x, y) {
+    ctx.strokeStyle = "rgba(239,230,210,0.8)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 46, 36, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x + 6, y + 50, 18, 6, 0.2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawCreature(cx, cy, phase, moving, mood) {
     var pix = 5;
     var cols = BODY[0].length;
     var rows = BODY.length;
+    if (mood === "settle") cy += 6;
+    if (mood === "hop") {
+      var hopT = 1 - Math.max(0, hopUntil - performance.now()) / 640;
+      cy -= Math.sin(Math.min(1, Math.max(0, hopT)) * Math.PI) * 16;
+    }
     var left = Math.round(cx - (cols * pix) / 2);
     var top = Math.round(cy - (rows * pix) / 2 - 12);
-    var hot = Math.sin(phase * 0.7) > 0 ? "#ffe1b0" : "#f0b56a";
+    var hot = mood === "settle" || mood === "surprise" ? "#ffe1b0" : (Math.sin(phase * 0.7) > 0 ? "#ffe1b0" : "#f0b56a");
     var pulse = (near ? 0.72 : 0.42) + (reduce ? 0 : 0.16 * Math.sin(phase * 0.7));
     var glow = ctx.createRadialGradient(cx, cy - 8, 2, cx, cy - 8, 52);
     glow.addColorStop(0, "rgba(224,161,90," + pulse + ")");
@@ -197,7 +237,8 @@
     for (n = 0; n < hips.length; n += 1) {
       var hip = hips[n];
       var dir = hip <= 0 ? -1 : 1;
-      var step = moving ? Math.sin(phase * 1.3 + n) * 1.2 : Math.sin(n + phase * 0.35) * 0.4;
+      var amp = mood === "settle" || mood === "still" ? 0.08 : (moving ? (mood === "hurry" ? 1.7 : 1.15) : 0.4);
+      var step = Math.sin(phase * (mood === "hurry" ? 1.8 : 1.3) + n) * amp;
       var x0 = 8 + hip;
       var x1 = x0 + dir * (1 + (n % 2)) + step;
       var x2 = x1 + dir * 1.4;
@@ -207,13 +248,13 @@
     }
   }
 
-  function drawSilk(a, b, tip) {
+  function drawSilk(a, b, tip, sagAmt) {
     if (tip <= 0.012) return;
     ctx.beginPath();
     var steps = 28;
     var s;
     for (s = 0; s <= steps; s += 1) {
-      var p = silkPoint((tip * s) / steps, a, b);
+      var p = silkPoint((tip * s) / steps, a, b, sagAmt);
       if (s === 0) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
     }
@@ -288,19 +329,22 @@
     speech.classList.toggle("tail-right", chosen.tail === "right");
   }
 
-  function openPath() {
-    if (reduce) {
-      unrolls.forEach(function (el) { el.classList.add("is-open"); });
+  function syncStitch() {
+    if (!studyLine) return;
+    if (reduce || plain || stitchTouched) {
+      if (reduce || plain) {
+        studyLine.style.setProperty("--stitch", "100%");
+        if (stitchPull) stitchPull.value = "100";
+      }
       return;
     }
-    var path = document.getElementById("path");
-    if (!path) return;
-    var top = path.getBoundingClientRect().top + window.scrollY;
-    var step = Math.max(220, viewH * 0.34);
-    unrolls.forEach(function (el, index) {
-      var gate = top - viewH * 0.72 + index * step;
-      el.classList.toggle("is-open", window.scrollY + 8 >= gate);
-    });
+    var study = document.getElementById("study");
+    if (!study) return;
+    var top = study.getBoundingClientRect().top;
+    var amount = clamp(1 - (top - viewH * 0.15) / (viewH * 0.55), 0, 1);
+    var pct = Math.round(amount * 100);
+    studyLine.style.setProperty("--stitch", pct + "%");
+    if (stitchPull) stitchPull.value = String(pct);
   }
 
   function draw(now) {
@@ -333,21 +377,26 @@
       ctx.fillRect(Math.round(item.x * viewW + shiftX), Math.round(sy + shiftY), item.s, item.s);
     }
 
-    for (s = 0; s < points.length; s += 1) drawLedge(points[s].x, points[s].y);
+    for (s = 0; s < points.length; s += 1) {
+      drawLedge(points[s].x, points[s].y, perches[s].classList.contains("perch-last"));
+    }
 
+    heading = 0;
     for (s = 0; s < points.length - 1; s += 1) {
       var last = s === points.length - 2;
       var t = 0;
+      var sagAmt = SAG[s] || 48;
       if (reduce) {
         t = points[s + 1].doc < window.scrollY + viewH * 0.62 ? 1 : 0;
       } else if (!locked) {
         t = segmentProgress(points[s], points[s + 1], last);
       }
-      drawSilk(points[s], points[s + 1], t);
+      drawSilk(points[s], points[s + 1], t, sagAmt);
       if (locked) continue;
       if (t < 0.995) {
-        ride = silkPoint(t, points[s], points[s + 1]);
+        ride = silkPoint(t, points[s], points[s + 1], sagAmt);
         activeT = t;
+        heading = s + 1;
         arrived = t >= 0.62 ? s + 1 : s;
         moving = !reduce && t > 0.04 && t < 0.96;
         if (moving) ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * 12;
@@ -381,12 +430,29 @@
       else arrived = stopIndex;
     }
 
-    drawCreature(ride.x, ride.y, reduce ? 1 : now / 320, moving);
+    traveling = !reduce && moving && activeT < 0.84;
+    var mood = "perch";
+    var clock = now || 0;
+    if (clock < hopUntil) mood = "hop";
+    else if (clock < surpriseUntil) mood = "surprise";
+    else if (stops[arrived] && stops[arrived].id === "contact" && !moving) mood = "settle";
+    else if (stops[arrived] && stops[arrived].id === "study" && !moving) mood = "still";
+    else if (moving) mood = arrived % 2 === 0 ? "hurry" : "swing";
+
+    if (clock < surpriseUntil) {
+      var fall = 1 - (surpriseUntil - clock) / 1500;
+      ctx.fillStyle = "#efe6d2";
+      ctx.fillRect(Math.round(ride.x + 28), Math.round(ride.y - 70 + fall * 90), 2, 2);
+    }
+    if (mood === "settle") drawNest(ride.x, ride.y);
+
+    drawCreature(ride.x, ride.y, reduce ? 1 : clock / 320, moving, mood);
     setStop(arrived, false);
+    renderSpeech();
 
     var hit = 128;
     mascot.style.transform = "translate(" + Math.round(ride.x - hit / 2) + "px," + Math.round(ride.y - hit / 2 - 10) + "px)";
-    openPath();
+    syncStitch();
     placeSpeech(ride);
   }
 
@@ -444,7 +510,7 @@
     if (plain) {
       stopLoop();
       speech.hidden = true;
-      unrolls.forEach(function (el) { el.classList.add("is-open"); });
+      if (studyLine) studyLine.style.setProperty("--stitch", "100%");
     } else {
       closed = false;
       renderSpeech();
@@ -485,12 +551,49 @@
 
   Array.prototype.forEach.call(document.querySelectorAll(".beats"), function (input) {
     var beats = (input.getAttribute("data-beats") || "").split("|");
-    var caption = input.parentNode.querySelector(".beat-caption");
-    input.addEventListener("input", function () {
-      var index = Number(input.value) || 0;
+    var card = input.closest(".card");
+    var items = card ? card.querySelectorAll(".beat-list li") : [];
+    var fill = card ? card.querySelector(".meter-fill") : null;
+    function showBeat(index) {
       var text = beats[index] || beats[0] || "";
-      caption.textContent = text;
       input.setAttribute("aria-valuetext", text);
+      var n;
+      for (n = 0; n < items.length; n += 1) items[n].classList.toggle("is-on", n === index);
+      if (fill) fill.style.width = (18 + index * 41) + "%";
+      var section = card.closest(".stop");
+      if (section && stops[stopIndex] === section && !traveling) {
+        beatLine = text;
+        lineIndex = 0;
+        closed = false;
+        renderSpeech();
+      }
+    }
+    showBeat(0);
+    input.addEventListener("input", function () {
+      showBeat(Number(input.value) || 0);
+    });
+  });
+
+  if (stitchPull) {
+    stitchPull.addEventListener("input", function () {
+      stitchTouched = true;
+      if (studyLine) studyLine.style.setProperty("--stitch", stitchPull.value + "%");
+      stitchPull.setAttribute("aria-valuetext", stitchPull.value === "100" ? "Full line" : "Stitch " + stitchPull.value);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("#awards details"), function (slip) {
+    slip.addEventListener("toggle", function () {
+      if (!slip.open) {
+        renderSpeech();
+        return;
+      }
+      hopUntil = performance.now() + 640;
+      beatLine = "";
+      lineIndex = 0;
+      closed = false;
+      renderSpeech();
+      ding();
     });
   });
 
@@ -528,7 +631,7 @@
   }
 
   resize();
-  openPath();
+  syncStitch();
   renderSpeech();
   start();
 })();
