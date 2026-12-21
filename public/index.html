@@ -4,9 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Viet Bao Nguyen</title>
+<meta name="description" content="Viet Bao Nguyen, a developer in Finland. Pixel sample: opening, one silk thread, one project.">
+<meta name="theme-color" content="#101410">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
-<body style="font-family:system-ui;text-align:center;padding:20vh 1rem">
-<h1>Viet Bao Nguyen</h1>
-<p>Portfolio coming soon.</p>
+<body>
+<a class="skip" href="#project">Skip to the project</a>
+<header class="hud">
+  <p class="brand">Viet Bao Nguyen</p>
+  <div class="hud-actions">
+    <button type="button" id="sound" class="text-btn" aria-pressed="false">Sound off</button>
+    <button type="button" id="plain" class="text-btn" aria-pressed="false">Plain reading</button>
+  </div>
+</header>
+<main>
+  <section id="opening" class="opening">
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Developer in Finland</p>
+        <h1>Viet Bao Nguyen</h1>
+        <p class="lede">I build applications and AI agent systems. I like small, well-scoped tools that solve a real problem: a Telegram planning assistant, a Discord study coach, a mobile inventory app, a Finnish vocabulary trainer.</p>
+        <p class="quiet">Self-taught. Business Information Technology, LAB University of Applied Sciences. Open to junior or trainee roles in development or AI, and to freelance or project collaboration.</p>
+        <ul class="awards">
+          <li>3rd place, Fortum challenge, <a href="https://www.hackjunction.com">Junction 2025</a></li>
+          <li>Finalist, <a href="https://huawei.agorize.com/en/challenges/2026-finland-tech-arena">Huawei 2026 Finland Tech Arena</a>: Activity Detection From Physiology-Only Data</li>
+        </ul>
+        <a class="thread-link" href="#project">Follow the thread</a>
+      </div>
+      <div id="perch-open" class="perch" aria-hidden="true"></div>
+    </div>
+  </section>
+  <section id="project" class="project-wrap">
+    <article class="card" data-project="jarvis-compass">
+      <p class="eyebrow">Project</p>
+      <h2><a href="https://github.com/nguyenbaolab/jarvis-compass">jarvis-compass</a></h2>
+      <p>A personal planning assistant that lives in Telegram. It turns a goal into dated tasks, warns when a day holds more than 8 hours of work, and sends a morning digest.</p>
+      <p class="tech">Python on Cloudflare Workers, FastAPI, Supabase Postgres, Claude</p>
+      <div class="scrub">
+        <label for="beats">Drag the stone along the thread</label>
+        <input id="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Turns a goal into dated tasks.">
+        <p id="beat-caption">Turns a goal into dated tasks.</p>
+      </div>
+    </article>
+    <div id="perch-project" class="perch" aria-hidden="true"></div>
+  </section>
+</main>
+<footer class="site-footer">
+  <p><a href="mailto:vietbao0811@gmail.com">vietbao0811@gmail.com</a></p>
+  <p class="quiet">Sample slice: opening, one thread, one project.</p>
+</footer>
+<canvas id="stage" aria-hidden="true"></canvas>
+<button type="button" id="mascot" class="mascot-hit" aria-label="Hear another line from the creature"></button>
+<div id="speech" class="speech" hidden>
+  <p id="speech-text" aria-live="polite"></p>
+  <button type="button" id="speech-close">Close</button>
+</div>
+<script src="main.js"></script>
 </body>
 </html>
