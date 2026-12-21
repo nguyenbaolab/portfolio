@@ -136,6 +136,8 @@ main,
 
 .opening,
 .project-wrap,
+.path-wrap,
+.contact-wrap,
 .site-footer {
   padding-left: 1.25rem;
   padding-right: 1.25rem;
@@ -150,7 +152,9 @@ main,
   padding-bottom: 2.5rem;
 }
 
-.hero-copy {
+.hero-copy,
+.path-copy,
+.contact-copy {
   min-width: 0;
   max-width: 40rem;
   overflow-wrap: break-word;
@@ -194,29 +198,6 @@ h2 {
   color: var(--quiet);
 }
 
-.awards {
-  list-style: none;
-  margin: 1rem 0 0;
-  padding: 0;
-  max-width: 38rem;
-}
-
-.awards li {
-  position: relative;
-  margin: 0.35rem 0;
-  padding-left: 0.95rem;
-}
-
-.awards li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 0.4rem;
-  height: 0.4rem;
-  background: #6e8f62;
-}
-
 .thread-link {
   display: inline-flex;
   align-items: center;
@@ -244,8 +225,8 @@ h2 {
 
 .perch {
   display: none;
-  width: 7.25rem;
-  height: 8.75rem;
+  width: 8.25rem;
+  height: 9.75rem;
 }
 
 html.js body:not(.plain) .perch {
@@ -253,25 +234,38 @@ html.js body:not(.plain) .perch {
 }
 
 html.js body:not(.plain) .hero,
-html.js body:not(.plain) .project-wrap {
+html.js body:not(.plain) .project-wrap,
+html.js body:not(.plain) .path-wrap,
+html.js body:not(.plain) .contact-wrap {
   display: grid;
-  grid-template-columns: minmax(0, 40rem) 7.5rem;
+  grid-template-columns: minmax(0, 40rem) 8.5rem;
   column-gap: 1.25rem;
   align-items: end;
 }
 
-html.js body:not(.plain) .project-wrap {
+html.js body:not(.plain) .project-wrap,
+html.js body:not(.plain) .path-wrap,
+html.js body:not(.plain) .contact-wrap {
   align-items: start;
-  grid-template-columns: minmax(0, 36rem) 7.5rem;
+  grid-template-columns: minmax(0, 36rem) 8.5rem;
 }
 
-.project-wrap {
+.project-wrap,
+.path-wrap {
   padding-top: 28vh;
   padding-bottom: 3.5rem;
   scroll-margin-top: 4.5rem;
 }
 
-#opening {
+.contact-wrap {
+  padding-top: 28vh;
+  padding-bottom: 18vh;
+  scroll-margin-top: 4.5rem;
+}
+
+#opening,
+#path,
+#contact {
   scroll-margin-top: 4.5rem;
 }
 
@@ -300,7 +294,8 @@ html.js body:not(.plain) .project-wrap {
   border-color: #8d6233;
 }
 
-.card p {
+.card p,
+.contact-copy p {
   margin: 0.55rem 0 0;
 }
 
@@ -369,10 +364,59 @@ html.js .scrub {
   background: #808a76;
 }
 
-#beat-caption {
+.beat-caption {
   min-height: 1.5em;
   margin: 0.15rem 0 0;
   color: var(--silk);
+}
+
+.unroll-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  max-width: 38rem;
+}
+
+.unroll {
+  position: relative;
+  margin: 0.7rem 0;
+  padding-left: 0.95rem;
+}
+
+.unroll::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: #6e8f62;
+}
+
+html.js body:not(.plain) .unroll {
+  max-height: 0;
+  margin: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(0.6rem);
+}
+
+html.js body:not(.plain) .unroll::before {
+  opacity: 0;
+}
+
+html.js body:not(.plain) .unroll.is-open {
+  max-height: 16rem;
+  margin: 0.7rem 0;
+  opacity: 1;
+  overflow: visible;
+  transform: none;
+}
+
+html.js body:not(.plain) .unroll.is-open::before {
+  opacity: 1;
 }
 
 .site-footer {
@@ -382,6 +426,7 @@ html.js .scrub {
 
 .site-footer p {
   margin: 0.25rem 0;
+  color: var(--quiet);
 }
 
 #stage {
@@ -404,8 +449,8 @@ html.js body:not(.plain) #stage {
   left: 0;
   top: 0;
   z-index: 4;
-  width: 6.75rem;
-  height: 7.25rem;
+  width: 8rem;
+  height: 8.5rem;
   padding: 0;
   border: 0;
   background: transparent;
@@ -458,6 +503,8 @@ body.plain #speech {
   .hud,
   .opening,
   .project-wrap,
+  .path-wrap,
+  .contact-wrap,
   .site-footer {
     padding-left: 7vw;
     padding-right: 7vw;
@@ -475,20 +522,17 @@ body.plain #speech {
   }
 
   html.js body:not(.plain) .hero,
-  html.js body:not(.plain) .project-wrap {
+  html.js body:not(.plain) .project-wrap,
+  html.js body:not(.plain) .path-wrap,
+  html.js body:not(.plain) .contact-wrap {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  html.js body:not(.plain) #perch-open,
-  html.js body:not(.plain) #perch-project {
+  html.js body:not(.plain) .perch {
     justify-self: end;
-    width: 6.5rem;
-    height: 8.25rem;
-    margin: 0.2rem 0 7.25rem;
-  }
-
-  html.js body:not(.plain) #perch-open,
-  html.js body:not(.plain) #perch-project {
+    width: 7.25rem;
+    height: 8.75rem;
+    margin: 0.2rem 1rem 6.5rem 0;
     order: -1;
   }
 
@@ -507,8 +551,22 @@ body.plain #speech {
   }
 
   .thread-link::before,
-  .card {
+  .card,
+  .unroll {
     transition: none;
+  }
+
+  html.js body:not(.plain) .unroll,
+  html.js body:not(.plain) .unroll.is-open {
+    max-height: none;
+    margin: 0.7rem 0;
+    opacity: 1;
+    overflow: visible;
+    transform: none;
+  }
+
+  html.js body:not(.plain) .unroll::before {
+    opacity: 1;
   }
 }
 
@@ -533,12 +591,22 @@ body.plain #speech {
     border: 0;
   }
 
-  a {
+  a,
+  .quiet,
+  .site-footer p,
+  .tech {
     color: #161616;
   }
 
   .card {
     box-shadow: none;
     border: 1px solid #999;
+  }
+
+  .unroll {
+    max-height: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    transform: none !important;
   }
 }

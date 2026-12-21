@@ -3,34 +3,20 @@
 
   var stage = document.getElementById("stage");
   var ctx = stage.getContext("2d");
-  var perchOpen = document.getElementById("perch-open");
-  var perchProject = document.getElementById("perch-project");
   var mascot = document.getElementById("mascot");
   var speech = document.getElementById("speech");
   var speechText = document.getElementById("speech-text");
   var speechClose = document.getElementById("speech-close");
   var soundBtn = document.getElementById("sound");
   var plainBtn = document.getElementById("plain");
-  var beats = document.getElementById("beats");
-  var beatCaption = document.getElementById("beat-caption");
+  var perches = Array.prototype.slice.call(document.querySelectorAll(".perch"));
+  var stops = Array.prototype.slice.call(document.querySelectorAll(".stop"));
+  var unrolls = Array.prototype.slice.call(document.querySelectorAll(".unroll"));
 
-  var LINES = {
-    opening: [
-      "Scroll. I will take the thread to one project.",
-      "Bao builds applications and AI agent systems in Finland.",
-      "Small tools, scoped to a real problem. Self-taught, graduated from LAB University of Applied Sciences."
-    ],
-    project: [
-      "jarvis-compass lives in Telegram. It turns a goal into dated tasks.",
-      "It warns you when a day holds more than 8 hours of work.",
-      "It sends a morning digest."
-    ]
-  };
-
-  var BEATS = [
-    "Turns a goal into dated tasks.",
-    "Warns when a day holds more than 8 hours of work.",
-    "Sends a morning digest."
+  var OPENING = [
+    "Scroll. I will take the thread through the projects.",
+    "Bao builds applications and AI agent systems in Finland.",
+    "Small tools, scoped to a real problem. Self-taught, graduated from LAB University of Applied Sciences."
   ];
 
   var BODY = [
@@ -72,7 +58,7 @@
   var plain = false;
   var soundOn = false;
   var audioCtx = null;
-  var chapter = "opening";
+  var stopIndex = 0;
   var lineIndex = 0;
   var closed = false;
   var near = false;
@@ -84,10 +70,22 @@
   var sizedH = 0;
   var sizedDpr = 0;
   var raf = 0;
-  var swingT = 0;
 
   function clamp(n, a, b) {
     return Math.max(a, Math.min(b, n));
+  }
+
+  function linesFor(index) {
+    if (index <= 0) return OPENING;
+    var stop = stops[index];
+    if (!stop) return OPENING;
+    if (stop.id === "path") {
+      return unrolls.map(function (el) {
+        return el.getAttribute("data-line");
+      });
+    }
+    var line = stop.getAttribute("data-line");
+    return line ? [line] : OPENING;
   }
 
   function resize() {
@@ -110,21 +108,23 @@
     return {
       x: r.left + r.width * 0.5,
       y: r.top + r.height * 0.62,
-      doc: r.top + window.scrollY
+      doc: r.top + window.scrollY + r.height * 0.62
     };
   }
 
   function silkPoint(u, a, b) {
-    var sag = reduce ? 0 : Math.sin(u * Math.PI) * 72;
+    var sag = reduce ? 0 : Math.sin(u * Math.PI) * 64;
     return {
       x: a.x + (b.x - a.x) * u,
       y: a.y + (b.y - a.y) * u + sag
     };
   }
 
-  function progress(a, b) {
-    var begin = 18;
-    var arrive = Math.max(begin + 140, b.doc - viewH * 0.46);
+  function segmentProgress(a, b, last) {
+    var begin = a.doc - viewH * 0.28;
+    var arrive = Math.max(begin + 160, b.doc - viewH * 0.46);
+    var maxScroll = Math.max(0, (document.documentElement.scrollHeight || 0) - viewH);
+    if (last) arrive = Math.min(arrive, Math.max(begin + 80, maxScroll));
     return clamp((window.scrollY - begin) / Math.max(1, arrive - begin), 0, 1);
   }
 
@@ -133,27 +133,18 @@
       speech.hidden = true;
       return;
     }
-    var pack = LINES[chapter];
+    var pack = linesFor(stopIndex);
     speechText.textContent = pack[lineIndex % pack.length];
     speech.hidden = false;
   }
 
-  function setChapter(next, silent) {
-    if (next === chapter) return;
-    chapter = next;
+  function setStop(next, silent) {
+    if (next === stopIndex) return;
+    stopIndex = next;
     lineIndex = 0;
     closed = false;
     renderSpeech();
     if (!silent) ding();
-  }
-
-  function updateChapter(silent) {
-    if (reduce) {
-      setChapter(swingT > 0.55 ? "project" : "opening", silent);
-      return;
-    }
-    if (chapter === "opening" && swingT > 0.92) setChapter("project", silent);
-    else if (chapter === "project" && swingT < 0.72) setChapter("opening", silent);
   }
 
   function stamp(left, top, sx, sy, color, pix) {
@@ -163,31 +154,31 @@
 
   function drawLedge(x, y) {
     ctx.fillStyle = "#3c463a";
-    ctx.fillRect(Math.round(x - 42), Math.round(y + 28), 84, 5);
+    ctx.fillRect(Math.round(x - 48), Math.round(y + 34), 96, 6);
     ctx.fillStyle = "#262e26";
-    ctx.fillRect(Math.round(x - 50), Math.round(y + 33), 100, 5);
+    ctx.fillRect(Math.round(x - 56), Math.round(y + 40), 112, 6);
     ctx.fillStyle = "#6e8f62";
-    ctx.fillRect(Math.round(x - 22), Math.round(y + 28), 5, 5);
-    ctx.fillRect(Math.round(x + 16), Math.round(y + 28), 5, 5);
+    ctx.fillRect(Math.round(x - 24), Math.round(y + 34), 6, 6);
+    ctx.fillRect(Math.round(x + 18), Math.round(y + 34), 6, 6);
   }
 
   function drawCreature(cx, cy, phase, moving) {
-    var pix = 4;
+    var pix = 5;
     var cols = BODY[0].length;
     var rows = BODY.length;
     var left = Math.round(cx - (cols * pix) / 2);
-    var top = Math.round(cy - (rows * pix) / 2 - 10);
+    var top = Math.round(cy - (rows * pix) / 2 - 12);
     var hot = Math.sin(phase * 0.7) > 0 ? "#ffe1b0" : "#f0b56a";
     var pulse = (near ? 0.72 : 0.42) + (reduce ? 0 : 0.16 * Math.sin(phase * 0.7));
-    var glow = ctx.createRadialGradient(cx, cy - 6, 2, cx, cy - 6, 42);
+    var glow = ctx.createRadialGradient(cx, cy - 8, 2, cx, cy - 8, 52);
     glow.addColorStop(0, "rgba(224,161,90," + pulse + ")");
     glow.addColorStop(1, "rgba(224,161,90,0)");
     ctx.fillStyle = glow;
-    ctx.fillRect(cx - 44, cy - 50, 88, 88);
+    ctx.fillRect(cx - 54, cy - 60, 108, 108);
 
     ctx.fillStyle = "rgba(0,0,0,0.42)";
     ctx.beginPath();
-    ctx.ellipse(cx, top + rows * pix + 22, 30, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, top + rows * pix + 26, 36, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
     var y;
@@ -219,7 +210,7 @@
   function drawSilk(a, b, tip) {
     if (tip <= 0.012) return;
     ctx.beginPath();
-    var steps = 32;
+    var steps = 28;
     var s;
     for (s = 0; s <= steps; s += 1) {
       var p = silkPoint((tip * s) / steps, a, b);
@@ -238,22 +229,36 @@
 
   function placeSpeech(p) {
     if (speech.hidden) return;
+    if (viewW <= 700) {
+      var room = Math.max(136, Math.min(196, p.x - 86));
+      speech.style.width = Math.round(room) + "px";
+    } else {
+      speech.style.width = "";
+    }
     var bubbleW = speech.offsetWidth || 240;
     var bubbleH = speech.offsetHeight || 110;
-    var blocks = [document.querySelector(".hero-copy"), document.querySelector(".card")].map(function (el) {
+    var blocks = Array.prototype.slice.call(document.querySelectorAll(".copy, .card")).map(function (el) {
       return el.getBoundingClientRect();
     });
+    blocks.push({
+      left: p.x - 36,
+      top: p.y - 42,
+      right: p.x + 38,
+      bottom: p.y + 30,
+      width: 74,
+      height: 72
+    });
     var candidates = [
-      { left: p.x + 28, top: p.y - bubbleH * 0.45, tail: "left" },
-      { left: p.x - bubbleW - 28, top: p.y - bubbleH * 0.45, tail: "right" },
-      { left: Math.max(12, Math.min(p.x - bubbleW * 0.5, viewW - bubbleW - 12)), top: p.y + 58, tail: "left" },
+      { left: p.x + 48, top: p.y - bubbleH * 0.42, tail: "left" },
+      { left: p.x - bubbleW - 48, top: p.y - bubbleH * 0.42, tail: "right" },
+      { left: Math.max(12, Math.min(p.x - bubbleW * 0.5, viewW - bubbleW - 12)), top: p.y + 70, tail: "left" },
       { left: 12, top: Math.max(72, viewH - bubbleH - 16), tail: "left" }
     ];
     var chosen = null;
-    var i;
+    var n;
     var minTop = document.querySelector(".hud").getBoundingClientRect().bottom + 8;
-    for (i = 0; i < candidates.length; i += 1) {
-      var c = candidates[i];
+    for (n = 0; n < candidates.length; n += 1) {
+      var c = candidates[n];
       if (c.top < minTop) c.top = minTop;
       if (c.left < 8 || c.left + bubbleW > viewW - 8 || c.top + bubbleH > viewH - 8) continue;
       var box = { left: c.left, top: c.top, right: c.left + bubbleW, bottom: c.top + bubbleH };
@@ -266,9 +271,14 @@
       }
     }
     if (!chosen) {
-      chosen = {
-        left: clamp(viewW <= 700 ? 12 : p.x - bubbleW - 20, 8, Math.max(8, viewW - bubbleW - 8)),
-        top: clamp(viewW <= 700 ? p.y - bubbleH * 0.35 : p.y + 56, minTop, viewH - bubbleH - 8),
+      var roomRight = viewW - (p.x + 48 + bubbleW);
+      chosen = roomRight >= 8 ? {
+        left: p.x + 48,
+        top: clamp(p.y - bubbleH * 0.42, minTop, viewH - bubbleH - 8),
+        tail: "left"
+      } : {
+        left: clamp(viewW <= 700 ? 10 : p.x - bubbleW - 48, 8, Math.max(8, viewW - bubbleW - 8)),
+        top: clamp(p.y + 72, minTop, viewH - bubbleH - 8),
         tail: "right"
       };
     }
@@ -278,15 +288,31 @@
     speech.classList.toggle("tail-right", chosen.tail === "right");
   }
 
+  function openPath() {
+    if (reduce) {
+      unrolls.forEach(function (el) { el.classList.add("is-open"); });
+      return;
+    }
+    var path = document.getElementById("path");
+    if (!path) return;
+    var top = path.getBoundingClientRect().top + window.scrollY;
+    var step = Math.max(220, viewH * 0.34);
+    unrolls.forEach(function (el, index) {
+      var gate = top - viewH * 0.72 + index * step;
+      el.classList.toggle("is-open", window.scrollY + 8 >= gate);
+    });
+  }
+
   function draw(now) {
     if (plain) return;
     resize();
-    var a = anchor(perchOpen);
-    var b = anchor(perchProject);
-    var t = reduce ? (window.scrollY > (a.doc + b.doc) * 0.5 - viewH ? 1 : 0) : progress(a, b);
-    if (reduce) t = t > 0 ? 1 : 0;
-    swingT = t;
-    updateChapter(false);
+    var points = perches.map(anchor);
+    var ride = points[0];
+    var moving = false;
+    var arrived = 0;
+    var activeT = 1;
+    var locked = false;
+    var s;
 
     ctx.fillStyle = "#101410";
     ctx.fillRect(0, 0, viewW, viewH);
@@ -307,19 +333,60 @@
       ctx.fillRect(Math.round(item.x * viewW + shiftX), Math.round(sy + shiftY), item.s, item.s);
     }
 
-    drawLedge(a.x, a.y);
-    drawLedge(b.x, b.y);
-    drawSilk(a, b, t);
+    for (s = 0; s < points.length; s += 1) drawLedge(points[s].x, points[s].y);
 
-    var ride = silkPoint(t, a, b);
-    if (!reduce && t > 0.04 && t < 0.96) {
-      ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * 14;
+    for (s = 0; s < points.length - 1; s += 1) {
+      var last = s === points.length - 2;
+      var t = 0;
+      if (reduce) {
+        t = points[s + 1].doc < window.scrollY + viewH * 0.62 ? 1 : 0;
+      } else if (!locked) {
+        t = segmentProgress(points[s], points[s + 1], last);
+      }
+      drawSilk(points[s], points[s + 1], t);
+      if (locked) continue;
+      if (t < 0.995) {
+        ride = silkPoint(t, points[s], points[s + 1]);
+        activeT = t;
+        arrived = t >= 0.62 ? s + 1 : s;
+        moving = !reduce && t > 0.04 && t < 0.96;
+        if (moving) ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * 12;
+        locked = true;
+      } else {
+        ride = points[s + 1];
+        activeT = 1;
+        arrived = s + 1;
+      }
     }
-    var moving = !reduce && t > 0.04 && t < 0.96;
-    drawCreature(ride.x, ride.y, reduce ? 1 : now / 320, moving);
 
-    var hit = 108;
-    mascot.style.transform = "translate(" + Math.round(ride.x - hit / 2) + "px," + Math.round(ride.y - hit / 2 - 8) + "px)";
+    if (reduce) {
+      arrived = 0;
+      for (s = 0; s < points.length; s += 1) {
+        if (points[s].doc < window.scrollY + viewH * 0.62) arrived = s;
+      }
+      ride = points[arrived];
+      moving = false;
+    } else {
+      var focus = 0;
+      var focusDist = Infinity;
+      for (s = 0; s < points.length; s += 1) {
+        var dist = Math.abs(points[s].y - viewH * 0.42);
+        if (dist < focusDist) {
+          focusDist = dist;
+          focus = s;
+        }
+      }
+      var currentDist = Math.abs((points[stopIndex] || points[0]).y - viewH * 0.42);
+      if (focus !== stopIndex && focusDist + 36 < currentDist) arrived = focus;
+      else arrived = stopIndex;
+    }
+
+    drawCreature(ride.x, ride.y, reduce ? 1 : now / 320, moving);
+    setStop(arrived, false);
+
+    var hit = 128;
+    mascot.style.transform = "translate(" + Math.round(ride.x - hit / 2) + "px," + Math.round(ride.y - hit / 2 - 10) + "px)";
+    openPath();
     placeSpeech(ride);
   }
 
@@ -337,7 +404,7 @@
     if (!raf) raf = window.requestAnimationFrame(frame);
   }
 
-  function stop() {
+  function stopLoop() {
     if (raf) window.cancelAnimationFrame(raf);
     raf = 0;
   }
@@ -375,8 +442,9 @@
     plainBtn.setAttribute("aria-pressed", String(plain));
     plainBtn.textContent = plain ? "Pixel view" : "Plain reading";
     if (plain) {
-      stop();
+      stopLoop();
       speech.hidden = true;
+      unrolls.forEach(function (el) { el.classList.add("is-open"); });
     } else {
       closed = false;
       renderSpeech();
@@ -396,8 +464,13 @@
   });
 
   mascot.addEventListener("click", function () {
-    lineIndex += 1;
-    closed = false;
+    var pack = linesFor(stopIndex);
+    if (closed) {
+      closed = false;
+      lineIndex = 0;
+    } else if (pack.length > 1) {
+      lineIndex += 1;
+    }
     renderSpeech();
     ding();
   });
@@ -410,10 +483,15 @@
     speech.hidden = true;
   });
 
-  beats.addEventListener("input", function () {
-    var index = Number(beats.value) || 0;
-    beatCaption.textContent = BEATS[index];
-    beats.setAttribute("aria-valuetext", BEATS[index]);
+  Array.prototype.forEach.call(document.querySelectorAll(".beats"), function (input) {
+    var beats = (input.getAttribute("data-beats") || "").split("|");
+    var caption = input.parentNode.querySelector(".beat-caption");
+    input.addEventListener("input", function () {
+      var index = Number(input.value) || 0;
+      var text = beats[index] || beats[0] || "";
+      caption.textContent = text;
+      input.setAttribute("aria-valuetext", text);
+    });
   });
 
   window.addEventListener("pointermove", function (event) {
@@ -431,14 +509,14 @@
   }, { passive: true });
 
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) stop();
+    if (document.hidden) stopLoop();
     else if (!plain) start();
   });
 
   if (reduceQuery.addEventListener) {
     reduceQuery.addEventListener("change", function () {
       reduce = reduceQuery.matches;
-      stop();
+      stopLoop();
       start();
     });
   }
@@ -450,6 +528,7 @@
   }
 
   resize();
+  openPath();
   renderSpeech();
   start();
 })();
