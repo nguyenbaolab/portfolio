@@ -763,6 +763,21 @@ html.js body:not(.plain) .mascot-hit {
   display: block;
 }
 
+.mascot-shield {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  cursor: pointer;
+  overflow-anchor: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 900px) {
+  html.js body:not(.plain) .mascot-shield {
+    display: block;
+  }
+}
+
 
 #speech {
   position: fixed;
@@ -1019,6 +1034,7 @@ body.is-tour:not(.plain) .speech-actions {
 
   #stage,
   .mascot-hit,
+  .mascot-shield,
   #speech,
   .hud-actions,
   .scrub,

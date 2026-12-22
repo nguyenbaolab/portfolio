@@ -23,6 +23,10 @@
   var studyLine = document.getElementById("study-line");
   var stitchPull = document.getElementById("stitch-pull");
   var mainEl = document.getElementById("main");
+  var mascotShield = document.createElement("div");
+  mascotShield.className = "mascot-shield";
+  mascotShield.setAttribute("aria-hidden", "true");
+  mainEl.appendChild(mascotShield);
 
   function pageScroller() {
     if (!plain && window.innerWidth <= 900) return mainEl;
@@ -123,7 +127,6 @@
   var tourClipStarted = false;
   var tourPausedFrom = "play";
   var tourUserScrolled = false;
-  var mascotBlocked = false;
   var tourGen = 0;
   var lastFollowControl = followBtn;
 
@@ -721,18 +724,38 @@
     ride.x = clamp(ride.x, left + 46, right - 46);
   }
 
+  // On small screens the button sits outside the scroller, so a stand-in inside
+  // main takes the touches: a tap reaches the creature, never what is under it,
+  // and a swipe that starts there still scrolls.
+  function placeShield(root) {
+    var box = mascot.getBoundingClientRect();
+    var view = root.getBoundingClientRect();
+    var left = Math.max(box.left, view.left);
+    var top = Math.max(box.top, view.top);
+    var width = Math.min(box.right, view.right) - left;
+    var height = Math.min(box.bottom, view.bottom) - top;
+    var shown = width > 0 && height > 0;
+    mascotShield.style.left = (shown ? left - view.left + root.scrollLeft : 0) + "px";
+    mascotShield.style.top = (shown ? top - view.top + root.scrollTop : 0) + "px";
+    mascotShield.style.width = (shown ? width : 0) + "px";
+    mascotShield.style.height = (shown ? height : 0) + "px";
+  }
+
   function syncMascotHit() {
     if (!mascot) return;
+    var root = pageScroller();
+    if (root) {
+      mascot.style.pointerEvents = "none";
+      placeShield(root);
+      return;
+    }
     var box = mascot.getBoundingClientRect();
     var blocked = Array.prototype.some.call(document.querySelectorAll("a, button, input, label, summary"), function (el) {
       if (el === mascot || el.closest("#speech") || el.closest(".tour-bar") || el.closest(".hud")) return false;
       var rect = el.getBoundingClientRect();
       return rect.width > 0 && overlapArea(box, rect) > 0;
     });
-    mascotBlocked = blocked;
-    // The fixed button sits outside the small-screen scroller, so a swipe that
-    // starts on it would not scroll. Let it through; main picks up the tap.
-    mascot.style.pointerEvents = blocked || pageScroller() ? "none" : "auto";
+    mascot.style.pointerEvents = blocked ? "none" : "auto";
   }
 
   function frame(now) {
@@ -1121,16 +1144,30 @@
   }
 
   mascot.addEventListener("click", onMascotTap);
+  // A finger is answered on touchend, which also cancels the click. A click is
+  // hit-tested again, and the swaying creature may have left something there.
+  var shieldTouch = null;
+  mascotShield.addEventListener("touchstart", function (event) {
+    var touch = event.changedTouches[0];
+    shieldTouch = { x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  mascotShield.addEventListener("touchend", function (event) {
+    var start = shieldTouch;
+    shieldTouch = null;
+    if (!start || !event.cancelable) return;
+    event.preventDefault();
+    var touch = event.changedTouches[0];
+    if (Math.abs(touch.clientX - start.x) <= 15 && Math.abs(touch.clientY - start.y) <= 15) onMascotTap();
+  });
+  // A mouse on a narrow window.
+  mascotShield.addEventListener("click", onMascotTap);
 
-  if (mainEl) {
-    mainEl.addEventListener("click", function (event) {
-      if (!pageScroller() || mascotBlocked) return;
-      if (event.target.closest("a, button, input, label, summary")) return;
-      var box = mascot.getBoundingClientRect();
-      if (event.clientX < box.left || event.clientX > box.right) return;
-      if (event.clientY < box.top || event.clientY > box.bottom) return;
-      onMascotTap();
-    });
+  // The speech bubble and tour bar resize main without a scroll, and reduced
+  // motion has no frame loop to move the stand-in back under the creature.
+  if (window.ResizeObserver) {
+    new window.ResizeObserver(function () {
+      if (!plain) syncMascotHit();
+    }).observe(mainEl);
   }
 
   mascot.addEventListener("pointerenter", function () { near = true; });
