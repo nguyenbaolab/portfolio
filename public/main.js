@@ -122,6 +122,8 @@
   var tourClipPending = false;
   var tourClipStarted = false;
   var tourPausedFrom = "play";
+  var tourUserScrolled = false;
+  var mascotBlocked = false;
   var tourGen = 0;
   var lastFollowControl = followBtn;
 
@@ -202,7 +204,8 @@
     var root = pageScroller();
     var viewTop = root ? root.getBoundingClientRect().top : 0;
     var viewHeight = root ? root.clientHeight : viewH;
-    var landLine = viewTop + Math.min(180, viewHeight * 0.42);
+    // Must sit below where scrollToEl leaves a card (header plus 28vh padding).
+    var landLine = viewTop + viewHeight * 0.42;
     var current = -1;
     var n;
     for (n = 0; n < projects.length; n += 1) {
@@ -726,7 +729,10 @@
       var rect = el.getBoundingClientRect();
       return rect.width > 0 && overlapArea(box, rect) > 0;
     });
-    mascot.style.pointerEvents = blocked ? "none" : "auto";
+    mascotBlocked = blocked;
+    // The fixed button sits outside the small-screen scroller, so a swipe that
+    // starts on it would not scroll. Let it through; main picks up the tap.
+    mascot.style.pointerEvents = blocked || pageScroller() ? "none" : "auto";
   }
 
   function frame(now) {
@@ -925,6 +931,7 @@
     var project = projects[tourIndex];
     tourClipPending = true;
     tourClipStarted = false;
+    tourUserScrolled = false;
     setTourState("travel");
     updateTourUi();
     renderSpeech();
@@ -988,6 +995,34 @@
     });
   }
 
+  // Stopping changes section spacing, so hold the block the reader is looking
+  // at in place instead of keeping the raw scroll offset.
+  function captureView() {
+    var root = pageScroller();
+    var rootTop = root ? root.getBoundingClientRect().top : 0;
+    var viewTop = root ? rootTop : document.querySelector(".hud").getBoundingClientRect().bottom;
+    var viewBottom = root ? root.getBoundingClientRect().bottom : window.innerHeight;
+    var best = null;
+    var bestShown = -Infinity;
+    Array.prototype.forEach.call(mainEl.querySelectorAll(".copy, .card, .media-frame"), function (el) {
+      var rect = el.getBoundingClientRect();
+      var shown = Math.min(rect.bottom, viewBottom) - Math.max(rect.top, viewTop);
+      if (shown > bestShown) {
+        bestShown = shown;
+        best = { el: el, offset: rect.top - rootTop };
+      }
+    });
+    return best;
+  }
+
+  function restoreView(view) {
+    if (!view) return;
+    var root = pageScroller();
+    var rootTop = root ? root.getBoundingClientRect().top : 0;
+    var delta = view.el.getBoundingClientRect().top - rootTop - view.offset;
+    (root || window).scrollBy({ top: delta, behavior: "instant" });
+  }
+
   function startTour(fromControl) {
     if (plain) setPlain(false);
     lastFollowControl = fromControl || followBtn;
@@ -1000,8 +1035,9 @@
     if (tourPause) tourPause.focus({ preventScroll: true });
   }
 
-  function stopTour() {
-    var keep = tourOn ? projects[tourIndex] : null;
+  function stopTour(keepView) {
+    var view = tourOn && keepView ? captureView() : null;
+    var keep = tourOn && !view ? projects[tourIndex] : null;
     tourGen += 1;
     setTourState("idle");
     tourClipPending = false;
@@ -1012,6 +1048,7 @@
     updateTourUi();
     restoreTourProject(keep);
     renderSpeech();
+    restoreView(view);
   }
 
   function setPlain(next) {
@@ -1034,8 +1071,9 @@
   }
 
   function onUserScrollIntent(fromScrollEvent) {
-    if (!tourOn || tourPaused) return;
+    if (!tourOn) return;
     if (fromScrollEvent && performance.now() < ignoreScrollUntil) return;
+    tourUserScrolled = true;
     pauseTour(true);
   }
 
@@ -1070,7 +1108,7 @@
     });
   }
 
-  mascot.addEventListener("click", function () {
+  function onMascotTap() {
     var pack = linesFor(stopIndex);
     if (closed) {
       closed = false;
@@ -1080,7 +1118,20 @@
     }
     renderSpeech();
     ding();
-  });
+  }
+
+  mascot.addEventListener("click", onMascotTap);
+
+  if (mainEl) {
+    mainEl.addEventListener("click", function (event) {
+      if (!pageScroller() || mascotBlocked) return;
+      if (event.target.closest("a, button, input, label, summary")) return;
+      var box = mascot.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right) return;
+      if (event.clientY < box.top || event.clientY > box.bottom) return;
+      onMascotTap();
+    });
+  }
 
   mascot.addEventListener("pointerenter", function () { near = true; });
   mascot.addEventListener("pointerleave", function () { near = false; });
@@ -1103,7 +1154,7 @@
   });
 
   tourStop.addEventListener("click", function () {
-    stopTour();
+    stopTour(tourUserScrolled);
     setTourLive("Tour stopped.");
     if (lastFollowControl && lastFollowControl.focus) lastFollowControl.focus({ preventScroll: true });
   });
