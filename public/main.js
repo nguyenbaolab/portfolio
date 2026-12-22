@@ -105,6 +105,7 @@
   var sizedH = 0;
   var sizedDpr = 0;
   var raf = 0;
+  var tourState = "idle";
   var tourOn = false;
   var tourPaused = false;
   var tourIndex = 0;
@@ -112,6 +113,7 @@
   var tourWaitStarted = 0;
   var tourWaitLeft = 0;
   var ignoreScrollUntil = 0;
+  var ignoreTabScrollUntil = 0;
   var tourPlayer = null;
   var beepPlayer = null;
   var lastLandedProject = "";
@@ -119,7 +121,15 @@
   var tourAdvanceTimer = 0;
   var tourClipPending = false;
   var tourClipStarted = false;
+  var tourPausedFrom = "play";
+  var tourGen = 0;
   var lastFollowControl = followBtn;
+
+  function setTourState(next) {
+    tourState = next;
+    tourOn = next !== "idle";
+    tourPaused = next === "paused";
+  }
 
   function clamp(n, a, b) {
     return Math.max(a, Math.min(b, n));
@@ -191,20 +201,15 @@
   function visibleProjectIndex() {
     var root = pageScroller();
     var viewTop = root ? root.getBoundingClientRect().top : 0;
-    var viewBottom = root ? root.getBoundingClientRect().bottom : viewH;
-    var best = -1;
-    var bestVisible = 0;
+    var viewHeight = root ? root.clientHeight : viewH;
+    var landLine = viewTop + Math.min(180, viewHeight * 0.42);
+    var current = -1;
     var n;
     for (n = 0; n < projects.length; n += 1) {
       var card = projects[n].querySelector(".card") || projects[n];
-      var rect = card.getBoundingClientRect();
-      var visible = Math.max(0, Math.min(rect.bottom, viewBottom) - Math.max(rect.top, viewTop));
-      if (visible > bestVisible + 8) {
-        bestVisible = visible;
-        best = n;
-      }
+      if (card.getBoundingClientRect().top <= landLine) current = n;
     }
-    return best;
+    return current;
   }
 
   function nextProjectAfterBrowse() {
@@ -612,6 +617,7 @@
         t = segmentProgress(points[s], points[s + 1], last);
       }
       if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
+      else drawSilk({ x: 12, y: points[s].y }, { x: 12, y: points[s + 1].y }, t, 0);
       if (locked) continue;
       if (t < 0.995) {
         ride = silkPoint(t, points[s], points[s + 1], sagAmt);
@@ -669,6 +675,14 @@
     if (mood === "settle") drawNest(ride.x, ride.y);
 
     clampRideToGap(ride);
+    if (tourOn && viewW > 900) {
+      placeSpeech(ride);
+      if (!speech.hidden) {
+        var bubble = speech.getBoundingClientRect();
+        if (ride.y < bubble.bottom + 42) ride.y = Math.min(viewH - 48, bubble.bottom + 42);
+        clampRideToGap(ride);
+      }
+    }
     drawCreature(ride.x, ride.y, reduce ? 1 : clock / 320, moving, mood);
     setStop(arrived, false);
     renderSpeech();
@@ -701,15 +715,11 @@
     var left = best.classList.contains("is-flip") ? media.right : card.right;
     var right = best.classList.contains("is-flip") ? card.left : media.left;
     if (right - left < 56) return;
-    ride.x = clamp(ride.x, left + 28, right - 28);
+    ride.x = clamp(ride.x, left + 46, right - 46);
   }
 
   function syncMascotHit() {
     if (!mascot) return;
-    if (viewW <= 900) {
-      mascot.style.pointerEvents = "none";
-      return;
-    }
     var box = mascot.getBoundingClientRect();
     var blocked = Array.prototype.some.call(document.querySelectorAll("a, button, input, label, summary"), function (el) {
       if (el === mascot || el.closest("#speech") || el.closest(".tour-bar") || el.closest(".hud")) return false;
@@ -781,6 +791,7 @@
 
   function stopTourAudio() {
     if (!tourPlayer) return;
+    tourPlayer.onended = null;
     tourPlayer.pause();
     tourPlayer.removeAttribute("src");
     tourPlayer.load();
@@ -807,6 +818,7 @@
 
   function unlockTourAudio() {
     if (!tourPlayer) tourPlayer = new Audio();
+    tourPlayer.onended = null;
     try {
       tourPlayer.muted = true;
       if (!tourPlayer.getAttribute("src")) {
@@ -885,13 +897,16 @@
     beatLine = "";
     tourClipPending = false;
     tourClipStarted = true;
+    setTourState("play");
     renderSpeech();
     if (soundOn && project.getAttribute("data-audio")) {
       if (!tourPlayer) tourPlayer = new Audio();
       tourPlayer.muted = false;
       tourPlayer.src = audioPath(project.getAttribute("data-audio"));
+      var gen = tourGen;
       tourPlayer.onended = function () {
-        if (tourOn && !tourPaused) finishTourWait();
+        if (gen !== tourGen) return;
+        if (tourState === "play") finishTourWait();
       };
       var play = tourPlayer.play();
       if (play && play.catch) {
@@ -910,6 +925,7 @@
     var project = projects[tourIndex];
     tourClipPending = true;
     tourClipStarted = false;
+    setTourState("travel");
     updateTourUi();
     renderSpeech();
     scrollToEl(project);
@@ -922,8 +938,9 @@
   }
 
   function pauseTour(fromUser) {
-    if (!tourOn || tourPaused) return;
-    tourPaused = true;
+    if (tourState !== "travel" && tourState !== "play") return;
+    tourPausedFrom = tourState;
+    setTourState("paused");
     if (tourWaitStarted) {
       tourWaitLeft = Math.max(0, tourWaitLeft - (performance.now() - tourWaitStarted));
     }
@@ -935,45 +952,65 @@
     else setTourLive("Tour paused.");
   }
 
+  function clipIsTourAudio() {
+    if (!tourPlayer || !tourPlayer.src) return false;
+    return tourPlayer.src.indexOf("data:audio/wav") === -1;
+  }
+
   function resumeTour() {
-    if (!tourOn || !tourPaused) return;
-    tourPaused = false;
+    if (tourState !== "paused") return;
+    setTourState(tourPausedFrom === "travel" ? "travel" : "play");
     updateTourUi();
     setTourLive("Tour resumed.");
     var project = projects[tourIndex];
-    if (!tourClipStarted || tourClipPending) {
+    if (!tourClipStarted || tourClipPending || tourPausedFrom === "travel") {
       playTourClip(project);
       return;
     }
-    if (soundOn && tourPlayer && tourPlayer.src && !tourPlayer.ended) {
-      var play = tourPlayer.play();
-      if (play && play.catch) play.catch(function () { armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour"))); });
+    if (soundOn) {
+      if (clipIsTourAudio() && !tourPlayer.ended) {
+        tourPlayer.muted = false;
+        var play = tourPlayer.play();
+        if (play && play.catch) play.catch(function () { armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour"))); });
+        return;
+      }
+      playTourClip(project);
       return;
     }
     armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour")));
   }
 
+  function restoreTourProject(project) {
+    if (!project) return;
+    ignoreScrollUntil = performance.now() + 500;
+    window.requestAnimationFrame(function () {
+      scrollToEl(project);
+    });
+  }
+
   function startTour(fromControl) {
     if (plain) setPlain(false);
     lastFollowControl = fromControl || followBtn;
-    tourOn = true;
-    tourPaused = false;
+    tourGen += 1;
+    setTourState("travel");
     closed = false;
     if (soundOn) unlockTourAudio();
     updateTourUi();
     goTour(0);
-    if (tourPause) tourPause.focus();
+    if (tourPause) tourPause.focus({ preventScroll: true });
   }
 
   function stopTour() {
-    tourOn = false;
-    tourPaused = false;
+    var keep = tourOn ? projects[tourIndex] : null;
+    tourGen += 1;
+    setTourState("idle");
     tourClipPending = false;
     tourClipStarted = false;
     clearTourTimer();
     clearTourAdvance();
     stopTourAudio();
     updateTourUi();
+    restoreTourProject(keep);
     renderSpeech();
   }
 
@@ -1009,10 +1046,7 @@
     if (soundOn) {
       unlockTourAudio();
       playBeep();
-      if (tourOn && !tourPaused) {
-        if (!tourClipStarted || tourClipPending) playTourClip(projects[tourIndex]);
-        else playTourClip(projects[tourIndex]);
-      }
+      if (tourState === "play" || tourState === "travel") playTourClip(projects[tourIndex]);
     } else {
       stopTourAudio();
       if (tourOn && !tourPaused) armTourWait(readingMs(projects[tourIndex].getAttribute("data-tour")));
@@ -1071,7 +1105,7 @@
   tourStop.addEventListener("click", function () {
     stopTour();
     setTourLive("Tour stopped.");
-    if (lastFollowControl && lastFollowControl.focus) lastFollowControl.focus();
+    if (lastFollowControl && lastFollowControl.focus) lastFollowControl.focus({ preventScroll: true });
   });
 
   Array.prototype.forEach.call(document.querySelectorAll(".beats"), function (input) {
@@ -1137,22 +1171,39 @@
     if (!plain) draw(performance.now());
   });
 
-  window.addEventListener("scroll", function () {
+  function onPageScroll() {
     if (reduce && !plain) draw(0);
-  }, { passive: true });
-
-  if (mainEl) {
-    mainEl.addEventListener("scroll", function () {
-      if (reduce && !plain) draw(0);
-    }, { passive: true });
+    if (performance.now() < ignoreTabScrollUntil) return;
+    onUserScrollIntent(true);
   }
 
-  window.addEventListener("wheel", function () { onUserScrollIntent(false); }, { passive: true });
-  window.addEventListener("touchmove", function () { onUserScrollIntent(false); }, { passive: true });
+  window.addEventListener("scroll", onPageScroll, { passive: true });
+
+  if (mainEl) {
+    mainEl.addEventListener("scroll", onPageScroll, { passive: true });
+  }
+
+  function eventInSpeech(event) {
+    var node = event.target;
+    return !!(node && node.closest && node.closest("#speech"));
+  }
+
+  window.addEventListener("wheel", function (event) {
+    onUserScrollIntent(false);
+  }, { passive: true });
+  window.addEventListener("touchmove", function (event) {
+    if (eventInSpeech(event)) return;
+    onUserScrollIntent(false);
+  }, { passive: true });
   window.addEventListener("keydown", function (event) {
+    if (event.key === "Tab") {
+      ignoreTabScrollUntil = performance.now() + 400;
+      return;
+    }
     var target = event.target;
     var tag = target && target.tagName;
-    if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "A" || (target && target.isContentEditable)) return;
+    var interactive = tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "A" || (target && target.isContentEditable);
+    if (interactive && (event.key === " " || event.key === "Enter")) return;
     if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].indexOf(event.key) !== -1) {
       onUserScrollIntent(false);
     }

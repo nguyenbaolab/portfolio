@@ -473,8 +473,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
   }
 
   html.js body.is-tour:not(.plain) #speech {
-    max-height: 4.6rem;
-    overflow: auto;
+    max-height: none;
+    overflow: visible;
     margin: 0.28rem 0.7rem 0.1rem;
     padding: 0.38rem 0.55rem;
   }
@@ -763,11 +763,6 @@ html.js body:not(.plain) .mascot-hit {
   display: block;
 }
 
-@media (max-width: 900px) {
-  html.js body:not(.plain) .mascot-hit {
-    pointer-events: none;
-  }
-}
 
 #speech {
   position: fixed;
@@ -966,10 +961,6 @@ body.is-tour:not(.plain) .speech-actions {
 @media (max-width: 900px) and (max-height: 430px) {
   html.js body:not(.plain) .hud {
     padding: 0.22rem 0.65rem;
-  }
-
-  html.js body.is-tour:not(.plain) #speech {
-    max-height: 3.25rem;
   }
 
   html.js body.is-tour:not(.plain) .tour-bar p {
