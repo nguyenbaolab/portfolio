@@ -184,6 +184,7 @@
   var tourPausedScrolled = false;
   var clipSeq = 0;
   var lastFollowControl = followBtn;
+  var heldWidth = window.innerWidth;
 
   function setTourState(next) {
     tourState = next;
@@ -328,6 +329,25 @@
     if (navIndex >= 0) return navIndex;
     var section = reachedSection();
     return itemIndexOf(section) + (section === awards ? awardStep : 0);
+  }
+
+  // Only a click on a title opens or closes a box. While one is closed the
+  // section keeps its height, so nothing below moves and the scroll stays put.
+  function toggleSlip(slip) {
+    if (plain) return;
+    awards.style.minHeight = awards.offsetHeight + "px";
+    slip.classList.toggle("is-folded");
+    if (!awards.querySelector(".slip.is-folded")) awards.style.minHeight = "";
+    syncSlips();
+    redraw();
+  }
+
+  // Plain reading shows every box, whatever was closed in the pixel view.
+  function syncSlips() {
+    slips.forEach(function (slip) {
+      var open = plain || !slip.classList.contains("is-folded");
+      slip.querySelector(".slip-toggle").setAttribute("aria-expanded", String(open));
+    });
   }
 
   function clearAwardTimer() {
@@ -1587,6 +1607,8 @@
   function setPlain(next) {
     plain = next;
     document.body.classList.toggle("plain", plain);
+    awards.style.minHeight = "";
+    syncSlips();
     plainBtn.setAttribute("aria-pressed", String(plain));
     plainBtn.textContent = plain ? "Pixel view" : "Plain reading";
     if (plain) {
@@ -1881,6 +1903,12 @@
     });
   }
 
+  slips.forEach(function (slip) {
+    slip.querySelector(".slip-toggle").addEventListener("click", function () {
+      toggleSlip(slip);
+    });
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll(".media-frame"), fillMedia);
 
   window.addEventListener("pointermove", function (event) {
@@ -1889,6 +1917,11 @@
   }, { passive: true });
 
   window.addEventListener("resize", function () {
+    // A new width wraps the boxes differently: drop the held height.
+    if (window.innerWidth !== heldWidth) {
+      heldWidth = window.innerWidth;
+      awards.style.minHeight = "";
+    }
     resize();
     if (!plain) draw(performance.now());
   });

@@ -2,7 +2,7 @@
 
 Personal portfolio of Viet Bao Nguyen. Static site deployed on Cloudflare.
 
-The page keeps the pixel sample: an opening, one original creature, and silk between stops. Each project is a two-sided row: text on one side, a media frame on the other, with the sides swapping from row to row. The thread and creature travel in the middle and stay off the copy and the frame. On a narrow screen the row stacks. Study is a stitch you can pull, both awards sit open in one box, and contact is the last ledge.
+The page keeps the pixel sample: an opening, one original creature, and silk between stops. Each project is a two-sided row: text on one side, a media frame on the other, with the sides swapping from row to row. The thread and creature travel in the middle and stay off the copy and the frame. On a narrow screen the row stacks. Study is a stitch you can pull, each award has its own box, and contact is the last ledge.
 
 ## Preview
 
@@ -18,7 +18,8 @@ Open the local URL Wrangler prints.
 - Follow the thread starts at the first project and walks on through study, both awards, and contact, waiting until each line is finished. Scrolling does not stop it: once the page rests, it reads whatever you scrolled to and carries on from there. Only Pause and Stop halt it.
 - Previous and Next arrows sit in the speech bubble, and in the tour bar during Follow the thread. The creature swings to the next ledge and lands on it. On a narrow screen that ledge is below the card, so scroll down to see it standing there.
 - While it is saying something, the creature raises an arm toward the speech bubble.
-- Reaching Awards opens the bubble beside the box and steps through both awards.
+- Reaching Awards opens the bubble beside the boxes and steps through both awards.
+- Both award boxes start open. Only a click on a box title closes or reopens it; scrolling and Follow the thread leave them as they are. Plain reading, print, and the no-JavaScript view show everything.
 - Click or tap the creature to hear a short hello. With sound off it is text only. During a running tour it only hops, so the tour voice is not talked over.
 - With a mouse you can pull the creature around; the silk draws it back. Spin it, or shake it quickly from side to side, and it gets dizzy. On a touch screen a swipe over it scrolls the page as usual.
 
@@ -42,6 +43,6 @@ To add another project, copy a `section.project-wrap`, give it a unique id, fill
 
 ## Assets
 
-The creature, silk, ledges, and stars are drawn in code. Atkinson Hyperlegible is self-hosted under the SIL Open Font License. Tour speech and the two hello lines were generated locally with Piper and the LJ Speech voice. The beep is original. See `public/licenses/ATTRIBUTION.md`.
+The creature, silk, ledges, and stars are drawn in code. Atkinson Hyperlegible is self-hosted under the SIL Open Font License. Tour speech and the two hello lines were generated locally with Kokoro-82M (voice `af_heart`, raised 3 semitones). The beep is original. See `public/licenses/ATTRIBUTION.md`.
 
 Copy comes from the public GitHub profile README and the earlier portfolio pages. Project links point only to public repositories.

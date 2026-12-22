@@ -22,14 +22,18 @@ The family name Atkinson Hyperlegible is a Reserved Font Name. These files are u
 
 The Follow the thread clips in `public/audio/tour-*.ogg` and `public/audio/tour-*.mp3`,
 and the hello clips in `public/audio/greet-*.ogg` and `public/audio/greet-*.mp3`,
-were generated on this machine with Piper (`piper-tts` 1.9.2), a local neural
-text-to-speech engine. Piper is licensed under GPL-3.0-or-later. The engine is not
-shipped with this site; only the generated audio files are.
+were generated on this machine with the Kokoro-82M v1.0 text-to-speech model,
+run locally through `kokoro-onnx` 0.6.1 (MIT).
 
-Voice: `en_US-ljspeech-medium` from rhasspy/piper-voices.
-The LJ Speech dataset used to train that voice is in the public domain.
-See https://keithito.com/LJ-Speech-Dataset/.
-The piper-voices collection is published under the MIT license.
+Voice: `af_heart`, raised 3 semitones (pitch and formants together, resampled with
+ffmpeg), normal pace, loudness set to -18 LUFS.
+
+The Kokoro-82M weights are licensed under Apache-2.0.
+See https://huggingface.co/hexgrad/Kokoro-82M. The model files came from
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0.
+espeak-ng (GPL-3.0-or-later) turns the text into phonemes on the build machine.
+Neither the model nor the tools are shipped with this site; only the generated
+audio files are.
 
 The spoken lines are the project descriptions already on this page, plus short
 lines for the opening, study, the two awards, and contact, built from the text of

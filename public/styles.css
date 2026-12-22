@@ -694,7 +694,7 @@ html.js body:not(.plain) .stitch {
   clip-path: inset(0 calc(100% - var(--stitch, 100%)) 0 0);
 }
 
-.award-box {
+.slip {
   max-width: 36rem;
   margin-top: 0.7rem;
   background: var(--panel);
@@ -702,22 +702,48 @@ html.js body:not(.plain) .stitch {
   border-left: 3px solid var(--amber);
 }
 
-.slip {
-  padding: 0.85rem 1rem 0.9rem;
-}
-
-.slip + .slip {
-  border-top: 1px solid var(--line);
-}
-
 .slip-title {
-  margin: 0 0 0.3rem;
-  color: var(--silk);
+  margin: 0;
   font-size: 1rem;
+}
+
+.slip-toggle {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--silk);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+html.js body:not(.plain) .slip-toggle {
+  cursor: pointer;
+}
+
+.slip-body {
+  padding: 0 1rem 0.9rem;
 }
 
 .slip-body p {
   margin: 0;
+}
+
+html.js body:not(.plain) .slip.is-folded .slip-body {
+  display: none;
+}
+
+/* A closed box must not move the page: the script holds the section's height,
+   the ledge stays at the bottom, and the browser must not re-anchor on a box. */
+#awards {
+  overflow-anchor: none;
+}
+
+html.js body:not(.plain) #awards {
+  align-content: space-between;
 }
 
 .farewell {
@@ -991,7 +1017,20 @@ body.is-tour:not(.plain) .speech-actions {
     margin: 0.4rem auto 5.5rem;
   }
 
-  /* The open awards box is tall: lift the ledge so it stays on screen. */
+  .slip {
+    margin-top: 0.5rem;
+  }
+
+  .slip-toggle {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .slip-body {
+    padding-bottom: 0.6rem;
+  }
+
+  /* The open award boxes are tall: lift the ledge so it stays on screen. */
   html.js body:not(.plain) .awards-wrap .perch {
     margin-top: -1.5rem;
   }
@@ -1118,6 +1157,14 @@ body.is-tour:not(.plain) .speech-actions {
 
   .stitch {
     clip-path: none !important;
+  }
+
+  .slip-body {
+    display: block !important;
+  }
+
+  #awards {
+    min-height: 0 !important;
   }
 
   .site-footer {
