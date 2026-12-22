@@ -14,14 +14,16 @@ Open the local URL Wrangler prints.
 
 - Plain reading uses the "Plain reading" control. With JavaScript disabled, the page is already the reading view.
 - `prefers-reduced-motion` keeps the same text, shows the study line at once, and skips the swing.
-- Sound stays off until "Sound on". Manual scrolling then plays a short beep with the creature line. Follow the thread reads a longer English line from files in `public/audio/`.
-- Follow the thread starts at the first project and walks on through study, both awards, and contact, waiting until each line is finished. Scrolling does not stop it: once the page rests, it reads whatever you scrolled to and carries on from there. Only Pause and Stop halt it.
-- Previous and Next arrows sit in the speech bubble, and in the tour bar during Follow the thread. The creature swings to the next ledge and lands on it. On a narrow screen that ledge is below the card, so scroll down to see it standing there.
-- While it is saying something, the creature raises an arm toward the speech bubble.
-- Reaching Awards opens the bubble beside the boxes and steps through both awards.
+- Sound stays off until "Sound on".
+- The speech box opens only while the creature is talking with sound on. The one exception: with sound off, clicking or tapping the creature shows its line as text. The box always sits beside the creature, also while the page scrolls.
+- While it talks, the creature raises one arm at what it is talking about: the project card, the award, the study or contact text. For small talk it points at its own box. If its ledge is off screen, it climbs into view until it has finished.
+- Scrolling by hand never starts speech. With sound on, a short beep marks a new project or the awards.
+- Previous and Next sit in the header, and in the tour bar during Follow the thread. The creature swings to that ledge and, with sound on, says what is there.
+- Follow the thread starts at the first project and walks on through study, both awards, and contact, waiting until each line is finished. With sound off it walks at reading pace and the box stays shut. Scrolling does not stop it: once the page rests, it reads whatever you scrolled to and carries on from there. Only Pause and Stop halt it.
+- Click or tap the creature while a project is on screen to hear about that project. Elsewhere it says a short hello. During a running tour with sound on it only hops, so the tour voice is not talked over.
+- Study sits on the left, the awards on the right, and contact in the middle, with the ledges crossing the other way, so the creature walks from side to side.
 - Both award boxes start open. Only a click on a box title closes or reopens it; scrolling and Follow the thread leave them as they are. Plain reading, print, and the no-JavaScript view show everything.
-- Click or tap the creature to hear a short hello. With sound off it is text only. During a running tour it only hops, so the tour voice is not talked over.
-- With a mouse you can pull the creature around; the silk draws it back. Spin it, or shake it quickly from side to side, and it gets dizzy. On a touch screen a swipe over it scrolls the page as usual.
+- With a mouse you can pull the creature around; the silk draws it back. Spin it, or shake it quickly from side to side, and it gets dizzy, then shakes itself off, each with a soft sound when sound is on. On a touch screen a swipe over it or over its box scrolls the page as usual.
 
 ## Add a project clip or demo
 
@@ -39,10 +41,10 @@ Leave `data-media` empty to keep the Coming soon frame. To show media later, set
 
 Do not invent a demo URL. Add a link only when a real public demo exists.
 
-To add another project, copy a `section.project-wrap`, give it a unique id, fill `data-travel`, `data-land`, `data-tour`, and `data-audio`, and add the matching audio files if the tour should speak it.
+To add another project, copy a `section.project-wrap`, give it a unique id, fill `data-tour` and `data-audio`, and add the matching audio files if the creature should speak it.
 
 ## Assets
 
-The creature, silk, ledges, and stars are drawn in code. Atkinson Hyperlegible is self-hosted under the SIL Open Font License. Tour speech and the two hello lines were generated locally with Kokoro-82M (voice `af_heart`, raised 3 semitones). The beep is original. See `public/licenses/ATTRIBUTION.md`.
+The creature, silk, ledges, and stars are drawn in code. Atkinson Hyperlegible is self-hosted under the SIL Open Font License. Tour speech and the two hello lines were generated locally with Kokoro-82M (voice `af_heart`, raised 3 semitones). The beep and the dizzy and shake sounds are original. See `public/licenses/ATTRIBUTION.md`.
 
 Copy comes from the public GitHub profile README and the earlier portfolio pages. Project links point only to public repositories.

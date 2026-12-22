@@ -111,8 +111,6 @@ html.js .hud-actions {
 
 .text-btn,
 #speech-close,
-#speech-prev,
-#speech-next,
 #tour-prev,
 #tour-pause,
 #tour-next,
@@ -129,8 +127,6 @@ html.js .hud-actions {
 
 .text-btn:hover,
 #speech-close:hover,
-#speech-prev:hover,
-#speech-next:hover,
 #tour-prev:hover,
 #tour-pause:hover,
 #tour-next:hover,
@@ -147,6 +143,16 @@ html.js .hud-actions {
 .arrow-btn[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
+}
+
+.hud-steps {
+  display: none;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+html.js body:not(.plain):not(.is-tour) .hud-steps {
+  display: flex;
 }
 
 .visually-hidden {
@@ -284,6 +290,35 @@ html.js body:not(.plain) .contact-wrap {
   grid-template-columns: minmax(0, 36rem) 8.5rem;
 }
 
+/* The three last stops alternate sides, so the creature crosses back and forth:
+   Education left with its ledge at the right edge, Awards right with its ledge
+   at the left edge, Contact in the middle. */
+html.js body:not(.plain) .study-wrap {
+  justify-content: space-between;
+}
+
+html.js body:not(.plain) .awards-wrap {
+  grid-template-columns: 8.5rem minmax(0, 36rem);
+  justify-content: space-between;
+}
+
+html.js body:not(.plain) .awards-wrap .awards-copy {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+html.js body:not(.plain) .awards-wrap .perch {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+html.js body:not(.plain) .contact-wrap {
+  grid-template-columns: minmax(0, 36rem);
+  justify-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
 .project-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -394,14 +429,6 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
 }
 
 @media (max-width: 900px) {
-  #speech {
-    padding: 0.5rem 0.65rem 0.5rem;
-  }
-
-  #speech p {
-    margin-bottom: 0.35rem;
-  }
-
   .media-frame,
   .media-soon,
   .media-demo {
@@ -432,18 +459,6 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
 
   html.js body:not(.plain) .hud {
     position: relative;
-  }
-
-  html.js body:not(.plain) #speech {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-    margin: 0.45rem 0.75rem 0.15rem;
-  }
-
-  html.js body:not(.plain) #speech::after {
-    display: none;
   }
 
   html.js body:not(.plain) main {
@@ -487,19 +502,6 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
     min-height: 2.05rem;
     padding: 0.12rem 0.5rem;
     font-size: 0.86rem;
-  }
-
-  html.js body.is-tour:not(.plain) #speech {
-    max-height: none;
-    overflow: visible;
-    margin: 0.28rem 0.7rem 0.1rem;
-    padding: 0.38rem 0.55rem;
-  }
-
-  html.js body.is-tour:not(.plain) #speech p {
-    margin: 0;
-    font-size: 0.95rem;
-    line-height: 1.35;
   }
 
   html.js body.is-tour:not(.plain) .tour-bar {
@@ -751,7 +753,6 @@ html.js body:not(.plain) #awards {
 }
 
 body.is-farewell #speech {
-  width: min(18.5rem, calc(100% - 1.25rem));
   border-color: var(--amber);
   background: #1c261f;
 }
@@ -840,24 +841,36 @@ html.js body:not(.plain) #stage-top.is-on {
   position: fixed;
   z-index: 5;
   width: min(16rem, calc(100% - 1rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
   margin: 0;
-  padding: 0.75rem 0.8rem 0.65rem;
+  padding: 0.65rem 0.75rem;
   background: #1a221c;
   border: 1px solid var(--silk);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
+#speech[hidden] {
+  display: none;
+}
+
+/* Narrow screens: inside the page's scroller, so it moves with the page. */
+main #speech {
+  position: absolute;
+}
+
 #speech p {
-  margin: 0 0 0.55rem;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
 }
 
 @media (max-width: 900px) {
   #speech {
-    padding: 0.5rem 0.65rem 0.5rem;
-  }
-
-  #speech p {
-    margin-bottom: 0.35rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.95rem;
+    line-height: 1.35;
   }
 }
 
@@ -898,34 +911,38 @@ body.is-tour:not(.plain) {
   color: var(--silk);
 }
 
+/* The tail points back at the creature, whichever side the box is on. */
 #speech::after {
   content: "";
-  display: none;
   position: absolute;
   width: 8px;
   height: 8px;
   background: var(--silk);
 }
 
-#speech.tail-left::after {
-  display: block;
+#speech[data-side="right"]::after {
   left: -8px;
-  top: 1.1rem;
+  top: var(--tail);
 }
 
-#speech.tail-right::after {
-  display: block;
+#speech[data-side="left"]::after {
   right: -8px;
-  top: 1.1rem;
+  top: var(--tail);
+}
+
+#speech[data-side="above"]::after {
+  bottom: -8px;
+  left: var(--tail);
+}
+
+#speech[data-side="below"]::after {
+  top: -8px;
+  left: var(--tail);
 }
 
 body.plain #speech,
 body.plain .tour-bar {
   display: none;
-}
-
-body.is-tour #speech {
-  width: min(22rem, calc(100% - 1.25rem));
 }
 
 body.is-tour:not(.plain) .speech-actions {
@@ -1014,7 +1031,21 @@ body.is-tour:not(.plain) .speech-actions {
     justify-self: center;
     width: 7.25rem;
     height: 8.75rem;
-    margin: 0.4rem auto 5.5rem;
+    margin: 0.4rem 0 5.5rem;
+  }
+
+  html.js body:not(.plain) .awards-wrap .awards-copy,
+  html.js body:not(.plain) .awards-wrap .perch {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  html.js body:not(.plain) .study-wrap .perch {
+    justify-self: end;
+  }
+
+  html.js body:not(.plain) .awards-wrap .perch {
+    justify-self: start;
   }
 
   .slip {
@@ -1033,10 +1064,6 @@ body.is-tour:not(.plain) .speech-actions {
   /* The open award boxes are tall: lift the ledge so it stays on screen. */
   html.js body:not(.plain) .awards-wrap .perch {
     margin-top: -1.5rem;
-  }
-
-  #speech {
-    width: min(13.25rem, calc(100% - 8.5rem));
   }
 
   h1 {
@@ -1110,6 +1137,7 @@ body.is-tour:not(.plain) .speech-actions {
   #speech,
   .hud-actions,
   .scrub,
+  .hud-steps,
   .tour-bar,
   .thread-link::before {
     display: none !important;

@@ -39,7 +39,11 @@ The spoken lines are the project descriptions already on this page, plus short
 lines for the opening, study, the two awards, and contact, built from the text of
 those sections, plus the two hello lines the creature says when it is clicked.
 
-## Beep
+## Beep, dizzy, and shake
 
 `public/audio/beep.ogg` and `public/audio/beep.mp3` are original two-tone beeps
-synthesized for this site. They are not sampled from a third-party library.
+synthesized for this site. `public/audio/dizzy.ogg` and `public/audio/dizzy.mp3`
+(a falling, wobbling note) and `public/audio/shake.ogg` and
+`public/audio/shake.mp3` (four short pips, one per swing of the creature's body)
+are also original, synthesized from sine tones. None of them is speech, and none
+is sampled from a third-party library.

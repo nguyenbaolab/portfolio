@@ -14,6 +14,10 @@
 <a class="skip" href="#projects">Skip to projects</a>
 <header class="hud">
   <p class="brand">Viet Bao Nguyen</p>
+  <div class="hud-steps">
+    <button type="button" id="hud-prev" class="text-btn arrow-btn" aria-label="Previous" title="Previous">&#8592;</button>
+    <button type="button" id="hud-next" class="text-btn arrow-btn" aria-label="Next" title="Next">&#8594;</button>
+  </div>
   <div class="hud-actions">
     <button type="button" id="sound" class="text-btn" aria-pressed="false">Sound off</button>
     <button type="button" id="plain" class="text-btn" aria-pressed="false">Plain reading</button>
@@ -23,8 +27,6 @@
 <div id="speech" class="speech" hidden>
   <p id="speech-text" aria-live="polite"></p>
   <div class="speech-actions">
-    <button type="button" id="speech-prev" class="arrow-btn" aria-label="Previous" title="Previous">&#8592;</button>
-    <button type="button" id="speech-next" class="arrow-btn" aria-label="Next" title="Next">&#8594;</button>
     <button type="button" id="speech-close">Close</button>
   </div>
 </div>
@@ -52,7 +54,7 @@
   </section>
 
   <div id="projects" class="projects-root">
-  <section id="jarvis-compass" class="project-wrap stop" data-travel="The first swing is a planning assistant." data-land="jarvis-compass turns a goal into dated tasks in Telegram." data-tour="jarvis-compass is a personal planning assistant that lives in Telegram. It turns a goal into dated tasks, warns when a day holds more than 8 hours of work, and sends a morning digest. It uses Python on Cloudflare Workers, FastAPI, Supabase Postgres, and Claude." data-audio="audio/tour-jarvis-compass.ogg">
+  <section id="jarvis-compass" class="project-wrap stop" data-tour="jarvis-compass is a personal planning assistant that lives in Telegram. It turns a goal into dated tasks, warns when a day holds more than 8 hours of work, and sends a morning digest. It uses Python on Cloudflare Workers, FastAPI, Supabase Postgres, and Claude." data-audio="audio/tour-jarvis-compass.ogg">
     <article class="card" data-project="jarvis-compass">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/jarvis-compass" rel="noopener noreferrer">jarvis-compass</a></h2>
@@ -79,7 +81,7 @@
     <div class="perch" data-stop="jarvis-compass" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop is-flip" id="chino-warehouse" data-travel="Next ledge: a warehouse for a small restaurant." data-land="chino-warehouse maps zones, batches, expiry dates, and barcodes for a small restaurant." data-tour="chino-warehouse is a warehouse and inventory app built for a small restaurant. It covers a zone map, products, batches, expiry dates, and barcode scanning. It uses React Native with Expo, TypeScript, Zustand, and Supabase." data-audio="audio/tour-chino-warehouse.ogg">
+  <section class="project-wrap stop is-flip" id="chino-warehouse" data-tour="chino-warehouse is a warehouse and inventory app built for a small restaurant. It covers a zone map, products, batches, expiry dates, and barcode scanning. It uses React Native with Expo, TypeScript, Zustand, and Supabase." data-audio="audio/tour-chino-warehouse.ogg">
     <article class="card" data-project="chino-warehouse">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/chino-warehouse" rel="noopener noreferrer">chino-warehouse</a></h2>
@@ -106,7 +108,7 @@
     <div class="perch" data-stop="chino-warehouse" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop" id="muisti" data-travel="This swing pauses. muisti is the Finnish vocabulary trainer." data-land="muisti reviews Finnish vocabulary from decks you upload." data-tour="muisti is a web app for learning Finnish vocabulary from user-uploaded decks, with spaced-repetition review and per-user progress. It uses React, TypeScript, Vite, Tailwind CSS, Supabase, and Cloudflare." data-audio="audio/tour-muisti.ogg">
+  <section class="project-wrap stop" id="muisti" data-tour="muisti is a web app for learning Finnish vocabulary from user-uploaded decks, with spaced-repetition review and per-user progress. It uses React, TypeScript, Vite, Tailwind CSS, Supabase, and Cloudflare." data-audio="audio/tour-muisti.ogg">
     <article class="card" data-project="muisti">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/muisti" rel="noopener noreferrer">muisti</a></h2>
@@ -133,7 +135,7 @@
     <div class="perch" data-stop="muisti" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop is-flip" id="jobwatch_intake" data-travel="The thread goes taut: a posting draft, then JSON." data-land="jobwatch_intake reads a posting draft, validates it, and stores it as JSON." data-tour="jobwatch_intake is the intake step of a job-posting tracker. It reads a posting draft, validates it, stores it as JSON, and defines a gold-label format for scoring extractors later. It uses Python, pytest, and Clean Architecture." data-audio="audio/tour-jobwatch-intake.ogg">
+  <section class="project-wrap stop is-flip" id="jobwatch_intake" data-tour="jobwatch_intake is the intake step of a job-posting tracker. It reads a posting draft, validates it, stores it as JSON, and defines a gold-label format for scoring extractors later. It uses Python, pytest, and Clean Architecture." data-audio="audio/tour-jobwatch-intake.ogg">
     <article class="card" data-project="jobwatch_intake">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/jobwatch_intake" rel="noopener noreferrer">jobwatch_intake</a></h2>
@@ -160,7 +162,7 @@
     <div class="perch" data-stop="jobwatch_intake" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop" id="discord-study-coach" data-travel="Last project ledge: a coach for study and work." data-land="discord-study-coach keeps a task board, check-ins, reminders, and a weekly summary." data-tour="discord-study-coach is a Discord bot that supports studying and working. It keeps a task board, daily check-ins, deadline reminders, and a weekly summary, with AI only where conversation is needed. It uses TypeScript, Cloudflare Workers, Durable Objects, D1, and the Claude API." data-audio="audio/tour-discord-study-coach.ogg">
+  <section class="project-wrap stop" id="discord-study-coach" data-tour="discord-study-coach is a Discord bot that supports studying and working. It keeps a task board, daily check-ins, deadline reminders, and a weekly summary, with AI only where conversation is needed. It uses TypeScript, Cloudflare Workers, Durable Objects, D1, and the Claude API." data-audio="audio/tour-discord-study-coach.ogg">
     <article class="card" data-project="discord-study-coach">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/discord-study-coach" rel="noopener noreferrer">discord-study-coach</a></h2>
@@ -188,7 +190,7 @@
   </section>
   </div>
 
-  <section id="study" class="study-wrap stop" data-label="Study" data-tour="Bao is a self-taught developer, and graduated in Business Information Technology from LAB University of Applied Sciences." data-audio="audio/tour-study.ogg" data-travel="The thread slows. This part is study." data-land="Self-taught, graduated from LAB University of Applied Sciences.">
+  <section id="study" class="study-wrap stop" data-label="Study" data-tour="Bao is a self-taught developer, and graduated in Business Information Technology from LAB University of Applied Sciences." data-audio="audio/tour-study.ogg">
     <div class="study-copy copy">
       <p class="eyebrow">Study</p>
       <h2>Education</h2>
@@ -201,17 +203,17 @@
     <div class="perch" data-stop="study" aria-hidden="true"></div>
   </section>
 
-  <section id="awards" class="awards-wrap stop" data-travel="Two awards are next." data-land="Two awards. I will read them with you.">
+  <section id="awards" class="awards-wrap stop">
     <div class="awards-copy copy">
       <p class="eyebrow">Awards</p>
       <h2>Awards</h2>
-      <div class="slip" data-label="Fortum award" data-line="3rd place, Fortum challenge, Junction 2025." data-tour="Third place in the Fortum challenge at Junction 2025." data-audio="audio/tour-award-fortum.ogg">
+      <div class="slip" data-label="Fortum award" data-tour="Third place in the Fortum challenge at Junction 2025." data-audio="audio/tour-award-fortum.ogg">
         <h3 class="slip-title"><button type="button" class="slip-toggle" aria-expanded="true" aria-controls="award-fortum">Fortum challenge</button></h3>
         <div class="slip-body" id="award-fortum">
           <p>3rd place, Fortum challenge, <a href="https://www.hackjunction.com" rel="noopener noreferrer">Junction 2025</a></p>
         </div>
       </div>
-      <div class="slip" data-label="Huawei award" data-line="Finalist, Huawei Finland Tech Arena: Activity Detection From Physiology-Only Data." data-tour="Finalist in the Huawei 2026 Finland Tech Arena, with the task of activity detection from physiology-only data." data-audio="audio/tour-award-huawei.ogg">
+      <div class="slip" data-label="Huawei award" data-tour="Finalist in the Huawei 2026 Finland Tech Arena, with the task of activity detection from physiology-only data." data-audio="audio/tour-award-huawei.ogg">
         <h3 class="slip-title"><button type="button" class="slip-toggle" aria-expanded="true" aria-controls="award-huawei">Huawei Finland Tech Arena</button></h3>
         <div class="slip-body" id="award-huawei">
           <p>Finalist, <a href="https://huawei.agorize.com/en/challenges/2026-finland-tech-arena" rel="noopener noreferrer">Huawei 2026 Finland Tech Arena</a>: Activity Detection From Physiology-Only Data</p>
@@ -221,7 +223,7 @@
     <div class="perch" data-stop="awards" aria-hidden="true"></div>
   </section>
 
-  <section id="contact" class="contact-wrap stop finale" data-label="Contact" data-tour="The thread ends here. The email and GitHub links are on this card." data-audio="audio/tour-contact.ogg" data-travel="One last swing. Then I stop." data-land="Goodbye. Email vietbao0811@gmail.com, or find nguyenbaolab on GitHub.">
+  <section id="contact" class="contact-wrap stop finale" data-label="Contact" data-tour="The thread ends here. The email and GitHub links are on this card." data-audio="audio/tour-contact.ogg">
     <div class="contact-copy copy">
       <p class="eyebrow">Last ledge</p>
       <h2>Contact</h2>
@@ -237,7 +239,7 @@
 </footer>
 <canvas id="stage" aria-hidden="true"></canvas>
 <canvas id="stage-top" aria-hidden="true"></canvas>
-<button type="button" id="mascot" class="mascot-hit" aria-label="Say hello to the creature"></button>
+<button type="button" id="mascot" class="mascot-hit" aria-label="Hear from the creature"></button>
 <p id="tour-live" class="visually-hidden" aria-live="polite"></p>
 <script src="main.js"></script>
 </body>
