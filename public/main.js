@@ -8,6 +8,14 @@
   var speechText = document.getElementById("speech-text");
   var speechClose = document.getElementById("speech-close");
   var speechNext = document.getElementById("speech-next");
+  var speechPrev = document.getElementById("speech-prev");
+  var tourPrev = document.getElementById("tour-prev");
+  var tourNext = document.getElementById("tour-next");
+  var hud = document.querySelector(".hud");
+  var stageTop = document.getElementById("stage-top");
+  var topCtx = stageTop.getContext("2d");
+  var awards = document.getElementById("awards");
+  var slips = Array.prototype.slice.call(document.querySelectorAll("#awards .slip"));
   var soundBtn = document.getElementById("sound");
   var plainBtn = document.getElementById("plain");
   var followBtn = document.getElementById("follow");
@@ -20,6 +28,17 @@
   var perches = Array.prototype.slice.call(document.querySelectorAll(".perch"));
   var stops = Array.prototype.slice.call(document.querySelectorAll(".stop"));
   var projects = Array.prototype.slice.call(document.querySelectorAll(".project-wrap"));
+  // Everything that gets introduced, in page order. Awards has one entry per note.
+  var ITEMS = [];
+  stops.forEach(function (section) {
+    if (section !== awards) {
+      ITEMS.push({ section: section, slip: null, source: section });
+      return;
+    }
+    slips.forEach(function (slip) {
+      ITEMS.push({ section: section, slip: slip, source: slip });
+    });
+  });
   var studyLine = document.getElementById("study-line");
   var stitchPull = document.getElementById("stitch-pull");
   var mainEl = document.getElementById("main");
@@ -121,13 +140,32 @@
   var tourPlayer = null;
   var beepPlayer = null;
   var lastLandedProject = "";
-  var browseProject = -1;
+  var navIndex = -1;
+  var awardStep = 0;
+  var awardWalking = false;
+  var awardTimer = 0;
+  var drag = null;
+  var pull = { x: 0, y: 0 };
+  var home = { x: 0, y: 0 };
+  var spring = null;
+  var dizzyUntil = 0;
+  var shakeUntil = 0;
+  var swallowClick = false;
+  var closedPos = 0;
+  var SPRING_MS = 700;
+  var DIZZY_MS = 1800;
+  var SHAKE_MS = 700;
+  var SETTLE_MS = 600;
   var tourAdvanceTimer = 0;
   var tourClipPending = false;
   var tourClipStarted = false;
   var tourPausedFrom = "play";
   var tourUserScrolled = false;
-  var tourGen = 0;
+  var tourBusy = false;
+  var tourSettleTimer = 0;
+  var tourClipDone = false;
+  var tourPausedScrolled = false;
+  var clipSeq = 0;
   var lastFollowControl = followBtn;
 
   function setTourState(next) {
@@ -197,56 +235,157 @@
     frame.appendChild(box);
   }
 
-  function projectIndexFromStop(index) {
-    var stop = stops[index];
-    if (!stop) return -1;
-    return projects.indexOf(stop);
+  function itemIndexOf(section) {
+    var n;
+    for (n = 0; n < ITEMS.length; n += 1) {
+      if (ITEMS[n].section === section) return n;
+    }
+    return 0;
   }
 
-  function visibleProjectIndex() {
+  function itemLabel(item) {
+    if (item.slip) return item.slip.getAttribute("data-label");
+    var card = item.section.querySelector(".card");
+    return (card && card.getAttribute("data-project")) || item.section.getAttribute("data-label") || item.section.id;
+  }
+
+  // Card and media for a project, the copy block everywhere else.
+  function contentRect(section) {
+    var card = section.querySelector(".card");
+    if (!card) return (section.querySelector(".copy") || section).getBoundingClientRect();
+    var a = card.getBoundingClientRect();
+    var media = section.querySelector(".media-frame");
+    var b = media ? media.getBoundingClientRect() : a;
+    return { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
+  }
+
+  function shownRatio(section) {
+    var root = pageScroller();
+    var top = hud.getBoundingClientRect().bottom;
+    var bottom = viewH;
+    if (root) {
+      var box = root.getBoundingClientRect();
+      top = box.top;
+      bottom = box.bottom;
+    } else if (tourOn && !tourBar.hidden) {
+      top = Math.max(top, tourBar.getBoundingClientRect().bottom);
+    }
+    var rect = contentRect(section);
+    var full = Math.min(rect.bottom - rect.top, bottom - top);
+    if (full <= 0) return 0;
+    return Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, top)) / full;
+  }
+
+  function atLastSection() {
+    return scrollPos() >= scrollMax() - 2 && shownRatio(stops[stops.length - 1]) > 0.5;
+  }
+
+  // The last block that has come up past the reading line.
+  function reachedSection() {
+    if (atLastSection()) return stops[stops.length - 1];
     var root = pageScroller();
     var viewTop = root ? root.getBoundingClientRect().top : 0;
     var viewHeight = root ? root.clientHeight : viewH;
     // Must sit below where scrollToEl leaves a card (header plus 28vh padding).
     var landLine = viewTop + viewHeight * 0.42;
-    var current = -1;
+    var current = stops[0];
     var n;
-    for (n = 0; n < projects.length; n += 1) {
-      var card = projects[n].querySelector(".card") || projects[n];
-      if (card.getBoundingClientRect().top <= landLine) current = n;
+    for (n = 1; n < stops.length; n += 1) {
+      if (contentRect(stops[n]).top <= landLine) current = stops[n];
     }
     return current;
   }
 
-  function nextProjectAfterBrowse() {
-    var current = visibleProjectIndex();
-    if (current < 0) return projects[0] || null;
-    return projects[current + 1] || null;
+  // During a tour: stay with the current block while most of it still shows.
+  function sectionInView(preferred) {
+    if (atLastSection()) return stops[stops.length - 1];
+    if (shownRatio(preferred) >= 0.6) return preferred;
+    var found = reachedSection();
+    var next = stops[stops.indexOf(found) + 1];
+    if (next && shownRatio(found) < 0.25 && shownRatio(next) > shownRatio(found)) return next;
+    return found;
   }
 
-  function nextProjectAfter(index) {
-    var current = projectIndexFromStop(index);
-    if (current < 0) {
-      var n;
-      for (n = 0; n < projects.length; n += 1) {
-        if (stops.indexOf(projects[n]) > index) return projects[n];
-      }
-      return null;
+  function currentIndex() {
+    if (tourOn) return tourIndex;
+    if (navIndex >= 0) return navIndex;
+    var section = reachedSection();
+    return itemIndexOf(section) + (section === awards ? awardStep : 0);
+  }
+
+  function openSlip(slip) {
+    if (!slip) return;
+    slip.classList.remove("is-folded");
+    var button = slip.querySelector(".slip-toggle");
+    if (button) button.setAttribute("aria-expanded", "true");
+  }
+
+  function clearAwardTimer() {
+    if (awardTimer) window.clearTimeout(awardTimer);
+    awardTimer = 0;
+  }
+
+  function endAwardWalk() {
+    clearAwardTimer();
+    awardWalking = false;
+    awardStep = 0;
+  }
+
+  function armAwardStep() {
+    clearAwardTimer();
+    if (awardStep >= slips.length - 1) return;
+    awardTimer = window.setTimeout(function () {
+      awardTimer = 0;
+      awardStep += 1;
+      openSlip(slips[awardStep]);
+      armAwardStep();
+      renderSpeech();
+    }, readingMs(slips[awardStep].getAttribute("data-line")));
+  }
+
+  // Reaching Awards by hand opens the box and steps through both notes.
+  function updateAwardWalk() {
+    if (tourOn || plain) return;
+    var active = navIndex >= 0 ? ITEMS[navIndex].section === awards : reachedSection() === awards;
+    if (!active) {
+      if (awardWalking) endAwardWalk();
+      return;
     }
-    return projects[current + 1] || null;
+    if (awardWalking) return;
+    awardWalking = true;
+    awardStep = 0;
+    reopenAfterScroll();
+    openSlip(slips[0]);
+    playBeep();
+    armAwardStep();
+  }
+
+  // Previous and Next while browsing by hand.
+  function goItem(index) {
+    var item = ITEMS[index];
+    navIndex = index;
+    closed = false;
+    lineIndex = 0;
+    beatLine = "";
+    if (item.slip) {
+      clearAwardTimer();
+      awardWalking = true;
+      awardStep = slips.indexOf(item.slip);
+      openSlip(item.slip);
+    }
+    if (!item.slip || shownRatio(item.section) < 0.6) scrollToEl(item.section);
+    renderSpeech();
   }
 
   function linesFor(index) {
-    if (tourOn && projects[tourIndex]) {
-      var tourLine = projects[tourIndex].getAttribute("data-tour");
-      if (tourLine) return [tourLine];
+    if (tourOn) return [ITEMS[tourIndex].source.getAttribute("data-tour")];
+    if (navIndex >= 0) {
+      if (navIndex === 0) return OPENING;
+      var chosen = ITEMS[navIndex];
+      return [chosen.source.getAttribute(chosen.slip ? "data-line" : "data-land")];
     }
+    if (awardWalking) return [slips[awardStep].getAttribute("data-line")];
     var stop = stops[index];
-    if (!stop) return OPENING;
-    if (stop && stop.id === "awards") {
-      var openSlip = document.querySelector("#awards .slip:not(.is-folded)");
-      if (openSlip && openSlip.getAttribute("data-line")) return [openSlip.getAttribute("data-line")];
-    }
     if (!stop || (index <= 0 && !traveling)) return OPENING;
     if (traveling) {
       var travel = stop.getAttribute("data-travel");
@@ -303,24 +442,25 @@
     if (tourLive && tourLive.textContent !== text) tourLive.textContent = text;
   }
 
+  function setOff(button, off) {
+    if (button) button.setAttribute("aria-disabled", off ? "true" : "false");
+  }
+
   function renderSpeech() {
+    updateAwardWalk();
     if (plain || closed) {
       speech.hidden = true;
       return;
     }
     var index = traveling ? heading : stopIndex;
-    var pack = tourOn ? linesFor(index) : (beatLine && !traveling ? [beatLine] : linesFor(index));
+    var introducing = tourOn || navIndex >= 0 || awardWalking;
+    var pack = !introducing && beatLine && !traveling ? [beatLine] : linesFor(index);
     var nextText = pack[lineIndex % pack.length];
     if (speechText.textContent !== nextText) speechText.textContent = nextText;
     if (speech.hidden) speech.hidden = false;
-    browseProject = visibleProjectIndex();
-    var nextStop = nextProjectAfterBrowse();
-    var lastCard = projects.length ? projects[projects.length - 1].querySelector(".card") : null;
-    var root = pageScroller();
-    var viewTop = root ? root.getBoundingClientRect().top : 0;
-    var pastLast = lastCard && lastCard.getBoundingClientRect().bottom < viewTop + 48;
-    var showNext = !tourOn && !!nextStop && browseProject < projects.length - 1 && !pastLast;
-    if (speechNext.hidden === showNext) speechNext.hidden = !showNext;
+    var at = currentIndex();
+    setOff(speechPrev, at <= 0);
+    setOff(speechNext, at >= ITEMS.length - 1);
     var farewell = !traveling && stops[stopIndex] && stops[stopIndex].id === "contact";
     if (document.body.classList.contains("is-farewell") !== farewell) {
       document.body.classList.toggle("is-farewell", farewell);
@@ -335,13 +475,19 @@
     });
   }
 
+  // Close holds until the page is scrolled. Hiding the bubble resizes the small
+  // screen scroller, which alone can change which ledge counts as current.
+  function reopenAfterScroll() {
+    if (closed && Math.abs(scrollPos() - closedPos) > 40) closed = false;
+  }
+
   function setStop(next, silent) {
     if (next === stopIndex) return;
     var previous = stops[stopIndex];
     stopIndex = next;
     lineIndex = 0;
     beatLine = "";
-    closed = false;
+    reopenAfterScroll();
     var nextStop = stops[stopIndex];
     if (nextStop && nextStop.id === "muisti" && previous && previous.id !== "muisti" && !seenSurprise) {
       seenSurprise = true;
@@ -385,7 +531,26 @@
     ctx.stroke();
   }
 
-  function drawCreature(cx, cy, phase, moving, mood) {
+  var SPIRAL = [".###.", "#...#", "#.#.#", "#.###", "#....", ".###."];
+
+  function drawDizzyEyes(cx, cy) {
+    [-17, 2].forEach(function (dx) {
+      var left = Math.round(cx + dx);
+      var top = Math.round(cy - 23);
+      ctx.fillStyle = "#efe6d2";
+      ctx.fillRect(left - 1, top - 1, 17, 20);
+      ctx.fillStyle = "#101410";
+      var y;
+      var x;
+      for (y = 0; y < SPIRAL.length; y += 1) {
+        for (x = 0; x < SPIRAL[y].length; x += 1) {
+          if (SPIRAL[y].charAt(x) === "#") ctx.fillRect(left + x * 3, top + y * 3, 3, 3);
+        }
+      }
+    });
+  }
+
+  function drawCreature(cx, cy, phase, moving, mood, dizzy, tilt) {
     var pix = 5;
     var cols = BODY[0].length;
     var rows = BODY.length;
@@ -408,6 +573,13 @@
     ctx.beginPath();
     ctx.ellipse(cx, top + rows * pix + 26, 36, 6, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.save();
+    if (tilt) {
+      ctx.translate(cx + tilt * 24, cy - 12);
+      ctx.rotate(tilt);
+      ctx.translate(-cx, 12 - cy);
+    }
 
     var y;
     var x;
@@ -434,6 +606,51 @@
       stamp(left, top, x1, 13, "#7d8778", pix);
       stamp(left, top, x2, 16, "#b7c0b0", pix);
     }
+    if (dizzy) drawDizzyEyes(cx, cy);
+    ctx.restore();
+  }
+
+  function showTopLayer(on) {
+    if (!on) {
+      if (stageTop.classList.contains("is-on")) stageTop.classList.remove("is-on");
+      return;
+    }
+    if (stageTop.width !== stage.width || stageTop.height !== stage.height) {
+      stageTop.width = stage.width;
+      stageTop.height = stage.height;
+      topCtx.setTransform(sizedDpr, 0, 0, sizedDpr, 0, 0);
+    }
+    stageTop.classList.add("is-on");
+    topCtx.clearRect(0, 0, viewW, viewH);
+  }
+
+  function drawRope(from, to) {
+    var reach = Math.sqrt(Math.pow(to.x - from.x, 2) + Math.pow(to.y - from.y, 2));
+    var sag = reduce ? 0 : Math.min(40, reach * 0.12);
+    ctx.strokeStyle = "rgba(239,230,210,0.92)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y - 12);
+    ctx.quadraticCurveTo((from.x + to.x) / 2, (from.y + to.y) / 2 + sag, to.x, to.y - 34);
+    ctx.stroke();
+    ctx.fillStyle = "#6e8f62";
+    ctx.fillRect(Math.round(from.x - 3), Math.round(from.y - 15), 6, 6);
+  }
+
+  // Let go of the creature and the silk pulls it home, with a little overshoot.
+  function advanceSpring(time) {
+    if (!spring) return;
+    var u = (time - spring.start) / SPRING_MS;
+    if (u >= 1) {
+      spring = null;
+      pull.x = 0;
+      pull.y = 0;
+      return;
+    }
+    var v = u - 1;
+    var eased = 1 + 2.2 * v * v * v + 1.2 * v * v;
+    pull.x = spring.x * (1 - eased);
+    pull.y = spring.y * (1 - eased);
   }
 
   function drawSilk(a, b, tip, sagAmt) {
@@ -459,6 +676,39 @@
     return width * height;
   }
 
+  // Sit next to the block being introduced, level with the note in question.
+  function placeBeside(section, slip, minTop) {
+    var copy = section.querySelector(".copy");
+    var perch = section.querySelector(".perch");
+    if (!copy) return false;
+    var box = copy.getBoundingClientRect();
+    if (box.bottom < minTop || box.top > viewH) return false;
+    speech.style.maxHeight = "";
+    speech.style.overflow = "";
+    speech.style.width = tourOn ? "20rem" : "16rem";
+    var width = speech.offsetWidth || 260;
+    var left = Math.max(box.right, perch ? perch.getBoundingClientRect().right : 0) + 12;
+    var below = false;
+    if (left + width > viewW - 8) {
+      var room = viewW - 8 - (box.right + 12);
+      if (room >= 200) {
+        left = box.right + 12;
+        speech.style.width = Math.round(Math.min(width, room)) + "px";
+      } else {
+        left = Math.max(8, box.left);
+        below = true;
+      }
+    }
+    var height = speech.offsetHeight || 110;
+    var target = (slip || copy).getBoundingClientRect();
+    var top = below ? box.bottom + 10 : target.top - 8;
+    speech.style.left = Math.round(left) + "px";
+    speech.style.top = Math.round(clamp(top, minTop, Math.max(minTop, viewH - height - 8))) + "px";
+    speech.classList.toggle("tail-left", !below);
+    speech.classList.remove("tail-right");
+    return true;
+  }
+
   function placeSpeech(p) {
     if (speech.hidden) return;
     if (viewW <= 900) {
@@ -471,13 +721,19 @@
       speech.classList.remove("tail-right");
       return;
     }
-    var minTop = document.querySelector(".hud").getBoundingClientRect().bottom + 8;
+    var minTop = hud.getBoundingClientRect().bottom + 8;
     if (tourOn && tourBar && !tourBar.hidden) {
       minTop = Math.max(minTop, tourBar.getBoundingClientRect().bottom + 8);
     }
     var tourReserve = 8;
-    if (tourOn && projects[tourIndex]) {
-      var tourProject = projects[tourIndex];
+    var item = tourOn ? ITEMS[tourIndex] : (navIndex >= 0 ? ITEMS[navIndex] : null);
+    var section = item ? item.section : (awardWalking ? awards : null);
+    var isProject = !!section && section.classList.contains("project-wrap");
+    if (section && !isProject) {
+      if (placeBeside(section, item ? item.slip : slips[awardStep], minTop)) return;
+    }
+    if (tourOn && isProject) {
+      var tourProject = section;
       var tourCard = tourProject.querySelector(".card");
       var tourMedia = tourProject.querySelector(".media-frame");
       if (tourCard && tourMedia) {
@@ -685,16 +941,36 @@
       placeSpeech(ride);
       if (!speech.hidden) {
         var bubble = speech.getBoundingClientRect();
-        if (ride.y < bubble.bottom + 42) ride.y = Math.min(viewH - 48, bubble.bottom + 42);
+        var under = ride.x > bubble.left - 64 && ride.x < bubble.right + 64;
+        if (under && ride.y < bubble.bottom + 42) ride.y = Math.min(viewH - 48, bubble.bottom + 42);
         clampRideToGap(ride);
       }
     }
-    drawCreature(ride.x, ride.y, reduce ? 1 : clock / 320, moving, mood);
+    home.x = ride.x;
+    home.y = ride.y;
+    var time = performance.now();
+    advanceSpring(time);
+    var at = { x: ride.x + pull.x, y: ride.y + pull.y };
+    var dizzy = (drag && drag.dizzy) || time < dizzyUntil;
+    var tilt = 0;
+    if (!reduce && time >= dizzyUntil && time < shakeUntil) tilt = Math.sin(((shakeUntil - time) / SHAKE_MS) * Math.PI * 4) * 0.3;
+    var phase = reduce ? 1 : clock / 320;
+    if (Math.abs(pull.x) + Math.abs(pull.y) > 0.5) {
+      showTopLayer(true);
+      var stageCtx = ctx;
+      ctx = topCtx;
+      drawRope(ride, at);
+      drawCreature(at.x, at.y, phase, !reduce, "hurry", dizzy, tilt);
+      ctx = stageCtx;
+    } else {
+      showTopLayer(false);
+      drawCreature(at.x, at.y, phase, moving, mood, dizzy, tilt);
+    }
     setStop(arrived, false);
     renderSpeech();
 
     var hit = 128;
-    mascot.style.transform = "translate(" + Math.round(ride.x - hit / 2) + "px," + Math.round(ride.y - hit / 2 - 10) + "px)";
+    mascot.style.transform = "translate(" + Math.round(at.x - hit / 2) + "px," + Math.round(at.y - hit / 2 - 10) + "px)";
     syncMascotHit();
     syncStitch();
     placeSpeech(ride);
@@ -747,6 +1023,10 @@
     if (root) {
       mascot.style.pointerEvents = "none";
       placeShield(root);
+      return;
+    }
+    if (drag) {
+      mascot.style.pointerEvents = "auto";
       return;
     }
     var box = mascot.getBoundingClientRect();
@@ -819,6 +1099,7 @@
   }
 
   function stopTourAudio() {
+    clipSeq += 1;
     if (!tourPlayer) return;
     tourPlayer.onended = null;
     tourPlayer.pause();
@@ -892,19 +1173,29 @@
     tourBar.hidden = !tourOn;
     document.body.classList.toggle("is-tour", tourOn);
     if (!tourOn) return;
-    var project = projects[tourIndex];
-    var card = project ? project.querySelector(".card") : null;
-    var label = (card && card.getAttribute("data-project")) || (project && project.id) || "project";
+    var label = itemLabel(ITEMS[tourIndex]);
     tourStatus.textContent = tourPaused ? "Paused at " + label : "Following the thread: " + label;
     tourPause.textContent = tourPaused ? "Resume" : "Pause";
     tourPause.setAttribute("aria-pressed", tourPaused ? "true" : "false");
+    setOff(tourPrev, tourIndex <= 0);
+    setOff(tourNext, tourIndex >= ITEMS.length - 1);
+  }
+
+  function clearSettle() {
+    if (tourSettleTimer) window.clearTimeout(tourSettleTimer);
+    tourSettleTimer = 0;
+    tourBusy = false;
   }
 
   function finishTourWait() {
     if (!tourOn || tourPaused) return;
-    if (tourIndex >= projects.length - 1) {
-      stopTour();
-      setTourLive("The project tour is finished.");
+    if (tourBusy) {
+      tourClipDone = true;
+      return;
+    }
+    if (tourIndex >= ITEMS.length - 1) {
+      stopTour(tourUserScrolled);
+      setTourLive("The tour is finished.");
       return;
     }
     goTour(tourIndex + 1);
@@ -917,30 +1208,44 @@
     tourTimer = window.setTimeout(finishTourWait, ms);
   }
 
-  function playTourClip(project) {
+  function prepareItem(item) {
     clearTourTimer();
+    clearTourAdvance();
+    clearSettle();
+    tourClipDone = false;
+    if (clipIsTourAudio()) stopTourAudio();
+    lineIndex = 0;
+    closed = false;
+    openSlip(item.slip);
+  }
+
+  function playTourClip(item) {
+    clearTourTimer();
+    clearTourAdvance();
     stopTourAudio();
-    var text = project.getAttribute("data-tour") || project.getAttribute("data-land") || "";
+    var source = item.source;
+    var text = source.getAttribute("data-tour") || "";
     closed = false;
     lineIndex = 0;
     beatLine = "";
     tourClipPending = false;
     tourClipStarted = true;
+    tourClipDone = false;
     setTourState("play");
+    updateTourUi();
     renderSpeech();
-    if (soundOn && project.getAttribute("data-audio")) {
+    if (soundOn && source.getAttribute("data-audio")) {
       if (!tourPlayer) tourPlayer = new Audio();
       tourPlayer.muted = false;
-      tourPlayer.src = audioPath(project.getAttribute("data-audio"));
-      var gen = tourGen;
+      tourPlayer.src = audioPath(source.getAttribute("data-audio"));
+      var seq = clipSeq;
       tourPlayer.onended = function () {
-        if (gen !== tourGen) return;
-        if (tourState === "play") finishTourWait();
+        if (seq === clipSeq && tourState === "play") finishTourWait();
       };
       var play = tourPlayer.play();
       if (play && play.catch) {
         play.catch(function () {
-          armTourWait(readingMs(text));
+          if (seq === clipSeq && tourState === "play") armTourWait(readingMs(text));
         });
       }
       return;
@@ -950,36 +1255,90 @@
 
   function goTour(index) {
     if (!tourOn) return;
-    tourIndex = clamp(index, 0, projects.length - 1);
-    var project = projects[tourIndex];
+    var from = ITEMS[tourIndex].section;
+    tourIndex = clamp(index, 0, ITEMS.length - 1);
+    var item = ITEMS[tourIndex];
+    prepareItem(item);
     tourClipPending = true;
     tourClipStarted = false;
     tourUserScrolled = false;
     setTourState("travel");
     updateTourUi();
     renderSpeech();
-    scrollToEl(project);
-    clearTourAdvance();
+    // The two notes share a ledge, so moving between them needs no scroll.
+    if (!item.slip || from !== item.section || shownRatio(item.section) < 0.6) scrollToEl(item.section);
     tourAdvanceTimer = window.setTimeout(function () {
       tourAdvanceTimer = 0;
       if (!tourOn || tourPaused) return;
-      playTourClip(project);
+      playTourClip(item);
     }, reduce ? 40 : 700);
   }
 
-  function pauseTour(fromUser) {
+  // The reader scrolled to another block: read that one where it is, then go on.
+  function startHere(index) {
+    tourIndex = index;
+    prepareItem(ITEMS[index]);
+    playTourClip(ITEMS[index]);
+  }
+
+  function onScrollSettled() {
+    tourSettleTimer = 0;
+    tourBusy = false;
+    if (!tourOn || tourPaused) return;
+    var item = ITEMS[tourIndex];
+    var section = sectionInView(item.section);
+    if (section !== item.section) {
+      startHere(itemIndexOf(section));
+      return;
+    }
+    if (tourState === "travel") {
+      playTourClip(item);
+      return;
+    }
+    if (tourClipDone) {
+      tourClipDone = false;
+      finishTourWait();
+    }
+  }
+
+  // Previous and Next, in a tour or by hand.
+  function stepItem(direction) {
+    var index = currentIndex() + direction;
+    if (index < 0 || index >= ITEMS.length) return;
+    if (!tourOn) {
+      goItem(index);
+      return;
+    }
+    if (!tourPaused) {
+      goTour(index);
+      return;
+    }
+    // Paused: move there and stay quiet until Resume.
+    tourIndex = index;
+    prepareItem(ITEMS[index]);
+    tourClipStarted = false;
+    tourPausedFrom = "travel";
+    tourPausedScrolled = false;
+    tourUserScrolled = false;
+    updateTourUi();
+    renderSpeech();
+    scrollToEl(ITEMS[index].section);
+  }
+
+  function pauseTour() {
     if (tourState !== "travel" && tourState !== "play") return;
     tourPausedFrom = tourState;
+    tourPausedScrolled = tourBusy;
     setTourState("paused");
     if (tourWaitStarted) {
       tourWaitLeft = Math.max(0, tourWaitLeft - (performance.now() - tourWaitStarted));
     }
     clearTourTimer();
     clearTourAdvance();
+    clearSettle();
     if (tourPlayer && !tourPlayer.paused) tourPlayer.pause();
     updateTourUi();
-    if (fromUser) setTourLive("Tour paused because the page was scrolled.");
-    else setTourLive("Tour paused.");
+    setTourLive("Tour paused.");
   }
 
   function clipIsTourAudio() {
@@ -990,31 +1349,45 @@
   function resumeTour() {
     if (tourState !== "paused") return;
     setTourState(tourPausedFrom === "travel" ? "travel" : "play");
-    updateTourUi();
     setTourLive("Tour resumed.");
-    var project = projects[tourIndex];
+    var item = ITEMS[tourIndex];
+    if (tourPausedScrolled) {
+      tourPausedScrolled = false;
+      var section = sectionInView(item.section);
+      if (section !== item.section) {
+        startHere(itemIndexOf(section));
+        return;
+      }
+    }
+    updateTourUi();
+    var text = item.source.getAttribute("data-tour");
     if (!tourClipStarted || tourClipPending || tourPausedFrom === "travel") {
-      playTourClip(project);
+      playTourClip(item);
       return;
     }
     if (soundOn) {
       if (clipIsTourAudio() && !tourPlayer.ended) {
         tourPlayer.muted = false;
+        var seq = clipSeq;
         var play = tourPlayer.play();
-        if (play && play.catch) play.catch(function () { armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour"))); });
+        if (play && play.catch) {
+          play.catch(function () {
+            if (seq === clipSeq && tourState === "play") armTourWait(tourWaitLeft || readingMs(text));
+          });
+        }
         return;
       }
-      playTourClip(project);
+      playTourClip(item);
       return;
     }
-    armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour")));
+    armTourWait(tourWaitLeft || readingMs(text));
   }
 
-  function restoreTourProject(project) {
-    if (!project) return;
+  function restoreTourSection(section) {
+    if (!section) return;
     ignoreScrollUntil = performance.now() + 500;
     window.requestAnimationFrame(function () {
-      scrollToEl(project);
+      scrollToEl(section);
     });
   }
 
@@ -1049,27 +1422,30 @@
   function startTour(fromControl) {
     if (plain) setPlain(false);
     lastFollowControl = fromControl || followBtn;
-    tourGen += 1;
+    navIndex = -1;
+    endAwardWalk();
+    tourIndex = itemIndexOf(projects[0]);
     setTourState("travel");
     closed = false;
     if (soundOn) unlockTourAudio();
     updateTourUi();
-    goTour(0);
+    goTour(tourIndex);
     if (tourPause) tourPause.focus({ preventScroll: true });
   }
 
   function stopTour(keepView) {
     var view = tourOn && keepView ? captureView() : null;
-    var keep = tourOn && !view ? projects[tourIndex] : null;
-    tourGen += 1;
+    var keep = tourOn && !view ? ITEMS[tourIndex].section : null;
     setTourState("idle");
     tourClipPending = false;
     tourClipStarted = false;
+    tourPausedScrolled = false;
     clearTourTimer();
     clearTourAdvance();
+    clearSettle();
     stopTourAudio();
     updateTourUi();
-    restoreTourProject(keep);
+    restoreTourSection(keep);
     renderSpeech();
     restoreView(view);
   }
@@ -1082,6 +1458,14 @@
     if (plain) {
       stopTour();
       stopLoop();
+      endAwardWalk();
+      navIndex = -1;
+      drag = null;
+      spring = null;
+      pull.x = 0;
+      pull.y = 0;
+      showTopLayer(false);
+      document.body.classList.remove("is-dragging");
       speech.hidden = true;
       if (studyLine) studyLine.style.setProperty("--stitch", "100%");
       setNotesOpen(true);
@@ -1093,11 +1477,23 @@
     }
   }
 
+  // Scrolling never stops a tour: it follows the reader once the page rests.
   function onUserScrollIntent(fromScrollEvent) {
-    if (!tourOn) return;
     if (fromScrollEvent && performance.now() < ignoreScrollUntil) return;
+    if (!fromScrollEvent) ignoreScrollUntil = 0;
+    if (!tourOn) {
+      navIndex = -1;
+      return;
+    }
     tourUserScrolled = true;
-    pauseTour(true);
+    if (tourPaused) {
+      tourPausedScrolled = true;
+      return;
+    }
+    tourBusy = true;
+    if (tourState === "travel") clearTourAdvance();
+    if (tourSettleTimer) window.clearTimeout(tourSettleTimer);
+    tourSettleTimer = window.setTimeout(onScrollSettled, SETTLE_MS);
   }
 
   soundBtn.addEventListener("click", function () {
@@ -1107,10 +1503,10 @@
     if (soundOn) {
       unlockTourAudio();
       playBeep();
-      if (tourState === "play" || tourState === "travel") playTourClip(projects[tourIndex]);
+      if (tourState === "play" || tourState === "travel") playTourClip(ITEMS[tourIndex]);
     } else {
       stopTourAudio();
-      if (tourOn && !tourPaused) armTourWait(readingMs(projects[tourIndex].getAttribute("data-tour")));
+      if (tourOn && !tourPaused) armTourWait(readingMs(ITEMS[tourIndex].source.getAttribute("data-tour")));
     }
   });
 
@@ -1143,7 +1539,97 @@
     ding();
   }
 
-  mascot.addEventListener("click", onMascotTap);
+  function onMascotClick() {
+    if (!swallowClick) onMascotTap();
+  }
+
+  // Mouse and pen can pull the creature around. A finger keeps scrolling.
+  function onGrab(event) {
+    if (event.pointerType === "touch" || event.button !== 0 || plain) return;
+    event.preventDefault();
+    spring = null;
+    shakeUntil = 0;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      baseX: pull.x,
+      baseY: pull.y,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      heading: null,
+      turn: 0,
+      moved: false,
+      dizzy: performance.now() < dizzyUntil
+    };
+    if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  // Add up how far the path has curled. A sharp reversal is shaking, not spinning.
+  function trackSpin(x, y) {
+    var dx = x - drag.lastX;
+    var dy = y - drag.lastY;
+    if (dx * dx + dy * dy < 100) return;
+    var heading = Math.atan2(dy, dx);
+    if (drag.heading !== null) {
+      var turn = Math.atan2(Math.sin(heading - drag.heading), Math.cos(heading - drag.heading));
+      if (Math.abs(turn) < 2.4) drag.turn += turn;
+    }
+    drag.heading = heading;
+    drag.lastX = x;
+    drag.lastY = y;
+    if (Math.abs(drag.turn) >= Math.PI * 3) drag.dizzy = true;
+  }
+
+  function onPull(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    var dx = event.clientX - drag.x;
+    var dy = event.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dx) <= 4 && Math.abs(dy) <= 4) return;
+      drag.moved = true;
+      document.body.classList.add("is-dragging");
+    }
+    pull.x = clamp(home.x + drag.baseX + dx, 40, viewW - 40) - home.x;
+    pull.y = clamp(home.y + drag.baseY + dy, 48, viewH - 48) - home.y;
+    trackSpin(event.clientX, event.clientY);
+    if (reduce) draw(0);
+  }
+
+  function onRelease(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    var held = drag;
+    drag = null;
+    document.body.classList.remove("is-dragging");
+    if (!held.moved) return;
+    // Letting go is not a tap: ignore the click that follows.
+    swallowClick = true;
+    window.setTimeout(function () { swallowClick = false; }, 0);
+    var time = performance.now();
+    if (reduce) {
+      pull.x = 0;
+      pull.y = 0;
+    } else {
+      spring = { x: pull.x, y: pull.y, start: time };
+    }
+    if (held.dizzy) {
+      dizzyUntil = time + DIZZY_MS;
+      if (!reduce) shakeUntil = dizzyUntil + SHAKE_MS;
+    }
+    if (reduce) {
+      draw(0);
+      if (held.dizzy) window.setTimeout(function () { if (!plain) draw(0); }, DIZZY_MS + 50);
+    }
+  }
+
+  [mascot, mascotShield].forEach(function (grip) {
+    grip.addEventListener("pointerdown", onGrab);
+    grip.addEventListener("pointermove", onPull);
+    grip.addEventListener("pointerup", onRelease);
+    grip.addEventListener("pointercancel", onRelease);
+    grip.addEventListener("lostpointercapture", onRelease);
+  });
+  mascot.addEventListener("click", onMascotClick);
   // A finger is answered on touchend, which also cancels the click. A click is
   // hit-tested again, and the swaying creature may have left something there.
   var shieldTouch = null;
@@ -1160,7 +1646,7 @@
     if (Math.abs(touch.clientX - start.x) <= 15 && Math.abs(touch.clientY - start.y) <= 15) onMascotTap();
   });
   // A mouse on a narrow window.
-  mascotShield.addEventListener("click", onMascotTap);
+  mascotShield.addEventListener("click", onMascotClick);
 
   // The speech bubble and tour bar resize main without a scroll, and reduced
   // motion has no frame loop to move the stand-in back under the creature.
@@ -1175,19 +1661,19 @@
 
   speechClose.addEventListener("click", function () {
     closed = true;
+    closedPos = scrollPos();
     speech.hidden = true;
   });
 
-  speechNext.addEventListener("click", function () {
-    var next = nextProjectAfterBrowse();
-    if (!next) return;
-    closed = false;
-    scrollToEl(next);
+  [[speechPrev, -1], [speechNext, 1], [tourPrev, -1], [tourNext, 1]].forEach(function (pair) {
+    pair[0].addEventListener("click", function () {
+      stepItem(pair[1]);
+    });
   });
 
   tourPause.addEventListener("click", function () {
     if (tourPaused) resumeTour();
-    else pauseTour(false);
+    else pauseTour();
   });
 
   tourStop.addEventListener("click", function () {
@@ -1217,6 +1703,7 @@
     }
     showBeat(0);
     input.addEventListener("input", function () {
+      navIndex = -1;
       showBeat(Number(input.value) || 0);
     });
   });
@@ -1237,6 +1724,13 @@
       slip.classList.toggle("is-folded", folded);
       button.setAttribute("aria-expanded", folded ? "false" : "true");
       if (!folded) {
+        var item = itemIndexOf(awards) + slips.indexOf(slip);
+        if (!tourOn) {
+          navIndex = item;
+          awardWalking = true;
+          awardStep = slips.indexOf(slip);
+          clearAwardTimer();
+        }
         hopUntil = performance.now() + 640;
         beatLine = "";
         lineIndex = 0;
@@ -1271,16 +1765,16 @@
     mainEl.addEventListener("scroll", onPageScroll, { passive: true });
   }
 
-  function eventInSpeech(event) {
+  function eventInControls(event) {
     var node = event.target;
-    return !!(node && node.closest && node.closest("#speech"));
+    return !!(node && node.closest && node.closest("#speech, .tour-bar, .hud"));
   }
 
   window.addEventListener("wheel", function (event) {
     onUserScrollIntent(false);
   }, { passive: true });
   window.addEventListener("touchmove", function (event) {
-    if (eventInSpeech(event)) return;
+    if (eventInControls(event)) return;
     onUserScrollIntent(false);
   }, { passive: true });
   window.addEventListener("keydown", function (event) {

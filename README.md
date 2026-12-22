@@ -15,7 +15,10 @@ Open the local URL Wrangler prints.
 - Plain reading uses the "Plain reading" control. With JavaScript disabled, the page is already the reading view.
 - `prefers-reduced-motion` keeps the same text, shows the study line at once, and skips the swing.
 - Sound stays off until "Sound on". Manual scrolling then plays a short beep with the creature line. Follow the thread reads a longer English line from files in `public/audio/`.
-- Follow the thread walks the projects in order, waits until each line is finished, and pauses if you scroll yourself. Pause, Resume, and Stop sit in the bar at the bottom.
+- Follow the thread starts at the first project and walks on through study, both awards, and contact, waiting until each line is finished. Scrolling does not stop it: once the page rests, it reads whatever you scrolled to and carries on from there. Only Pause and Stop halt it.
+- Previous and Next arrows sit in the speech bubble, and in the tour bar during Follow the thread.
+- Reaching Awards opens the bubble beside the notes and steps through both of them.
+- With a mouse you can pull the creature around; the silk draws it back. Spin it and it gets dizzy. On a touch screen a swipe over it scrolls the page as usual.
 
 ## Add a project clip or demo
 

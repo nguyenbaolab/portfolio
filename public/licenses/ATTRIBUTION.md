@@ -30,7 +30,9 @@ The LJ Speech dataset used to train that voice is in the public domain.
 See https://keithito.com/LJ-Speech-Dataset/.
 The piper-voices collection is published under the MIT license.
 
-The spoken lines are the project descriptions already on this page.
+The spoken lines are the project descriptions already on this page, plus short
+lines for the opening, study, the two awards, and contact, built from the text of
+those sections.
 
 ## Beep
 

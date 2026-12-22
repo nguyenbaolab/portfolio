@@ -23,19 +23,22 @@
 <div id="speech" class="speech" hidden>
   <p id="speech-text" aria-live="polite"></p>
   <div class="speech-actions">
-    <button type="button" id="speech-next">Next</button>
+    <button type="button" id="speech-prev" class="arrow-btn" aria-label="Previous" title="Previous">&#8592;</button>
+    <button type="button" id="speech-next" class="arrow-btn" aria-label="Next" title="Next">&#8594;</button>
     <button type="button" id="speech-close">Close</button>
   </div>
 </div>
 <div id="tour-bar" class="tour-bar" hidden>
   <p id="tour-status">Following the thread</p>
   <div class="tour-actions">
+    <button type="button" id="tour-prev" class="arrow-btn" aria-label="Previous" title="Previous">&#8592;</button>
     <button type="button" id="tour-pause">Pause</button>
+    <button type="button" id="tour-next" class="arrow-btn" aria-label="Next" title="Next">&#8594;</button>
     <button type="button" id="tour-stop">Stop</button>
   </div>
 </div>
 <main id="main">
-  <section id="opening" class="opening stop">
+  <section id="opening" class="opening stop" data-label="Opening" data-tour="This is where the thread starts. Bao builds applications and AI agent systems in Finland." data-audio="audio/tour-opening.ogg">
     <div class="hero">
       <div class="hero-copy copy">
         <p class="eyebrow">Developer in Finland</p>
@@ -185,7 +188,7 @@
   </section>
   </div>
 
-  <section id="study" class="study-wrap stop" data-travel="The thread slows. This part is study." data-land="Self-taught, graduated from LAB University of Applied Sciences.">
+  <section id="study" class="study-wrap stop" data-label="Study" data-tour="Bao is a self-taught developer, and graduated in Business Information Technology from LAB University of Applied Sciences." data-audio="audio/tour-study.ogg" data-travel="The thread slows. This part is study." data-land="Self-taught, graduated from LAB University of Applied Sciences.">
     <div class="study-copy copy">
       <p class="eyebrow">Study</p>
       <h2>Education</h2>
@@ -202,13 +205,13 @@
     <div class="awards-copy copy">
       <p class="eyebrow">Awards</p>
       <h2>Awards</h2>
-      <div class="slip" data-line="3rd place, Fortum challenge, Junction 2025.">
+      <div class="slip" data-label="Fortum award" data-line="3rd place, Fortum challenge, Junction 2025." data-tour="Third place in the Fortum challenge at Junction 2025." data-audio="audio/tour-award-fortum.ogg">
         <button type="button" class="slip-toggle" aria-expanded="true">Fortum challenge</button>
         <div class="slip-body">
           <p>3rd place, Fortum challenge, <a href="https://www.hackjunction.com" rel="noopener noreferrer">Junction 2025</a></p>
         </div>
       </div>
-      <div class="slip" data-line="Finalist, Huawei Finland Tech Arena: Activity Detection From Physiology-Only Data.">
+      <div class="slip" data-label="Huawei award" data-line="Finalist, Huawei Finland Tech Arena: Activity Detection From Physiology-Only Data." data-tour="Finalist in the Huawei 2026 Finland Tech Arena, with the task of activity detection from physiology-only data." data-audio="audio/tour-award-huawei.ogg">
         <button type="button" class="slip-toggle" aria-expanded="true">Huawei Finland Tech Arena</button>
         <div class="slip-body">
           <p>Finalist, <a href="https://huawei.agorize.com/en/challenges/2026-finland-tech-arena" rel="noopener noreferrer">Huawei 2026 Finland Tech Arena</a>: Activity Detection From Physiology-Only Data</p>
@@ -218,7 +221,7 @@
     <div class="perch" data-stop="awards" aria-hidden="true"></div>
   </section>
 
-  <section id="contact" class="contact-wrap stop finale" data-travel="One last swing. Then I stop." data-land="Goodbye. Email vietbao0811@gmail.com, or find nguyenbaolab on GitHub.">
+  <section id="contact" class="contact-wrap stop finale" data-label="Contact" data-tour="The thread ends here. The email and GitHub links are on this card." data-audio="audio/tour-contact.ogg" data-travel="One last swing. Then I stop." data-land="Goodbye. Email vietbao0811@gmail.com, or find nguyenbaolab on GitHub.">
     <div class="contact-copy copy">
       <p class="eyebrow">Last ledge</p>
       <h2>Contact</h2>
@@ -233,6 +236,7 @@
   <p>Viet Bao Nguyen, Finland</p>
 </footer>
 <canvas id="stage" aria-hidden="true"></canvas>
+<canvas id="stage-top" aria-hidden="true"></canvas>
 <button type="button" id="mascot" class="mascot-hit" aria-label="Hear another line from the creature"></button>
 <p id="tour-live" class="visually-hidden" aria-live="polite"></p>
 <script src="main.js"></script>
