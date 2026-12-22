@@ -395,7 +395,7 @@
   // An open project line follows the card on screen, including after a scroll.
   function followSaidProject() {
     var item;
-    if (plain || tourOn || !talkingAboutProject()) return;
+    if (plain || tourOn || arrowDriven() || !talkingAboutProject()) return;
     item = viewedProject();
     if (!item) {
       if (projects.some(function (stop) { return shownRatio(stop) > 0.2; })) return;
