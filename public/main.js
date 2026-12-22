@@ -115,8 +115,8 @@
   var surpriseUntil = 0;
   var seenSurprise = false;
   var stitchTouched = false;
-  // The last strand hangs low, to pass under the centred contact lines.
-  var SAG = [78, 46, 92, 38, 64, 30, 24, 190];
+  // Short drops between the last three ledges, which sit beside their cards.
+  var SAG = [78, 46, 92, 38, 64, 30, 24, 36];
   var near = false;
   var pointerX = 0.5;
   var pointerY = 0.5;
@@ -369,25 +369,42 @@
     return { top: top, bottom: viewH };
   }
 
-  // The project on screen, or null when the reader is looking at something else.
+  // The project card on screen, or null when the reader is looking at something else.
   function viewedProject() {
+    var view = viewBounds();
+    var best = 0;
     var section = null;
-    if (dock >= 0 && !dockLeft) {
-      section = stops[dock];
-    } else {
-      var view = viewBounds();
-      var best = 0;
-      stops.forEach(function (stop) {
-        var rect = stop.getBoundingClientRect();
-        var seen = Math.min(rect.bottom, view.bottom) - Math.max(rect.top, view.top);
-        if (seen > best) {
-          best = seen;
-          section = stop;
-        }
-      });
-    }
-    if (!section || !section.classList.contains("project-wrap")) return null;
+    projects.forEach(function (stop) {
+      var card = stop.querySelector(".card");
+      if (!card) return;
+      var rect = card.getBoundingClientRect();
+      var seen = Math.min(rect.bottom, view.bottom) - Math.max(rect.top, view.top);
+      if (seen > best) {
+        best = seen;
+        section = stop;
+      }
+    });
+    if (!section || best < 48) return null;
     return ITEMS[itemIndexOf(section)];
+  }
+
+  function talkingAboutProject() {
+    return !!(said && said.target && said.target.classList && said.target.classList.contains("card"));
+  }
+
+  // An open project line follows the card on screen, including after a scroll.
+  function followSaidProject() {
+    var item;
+    if (plain || tourOn || !talkingAboutProject()) return;
+    item = viewedProject();
+    if (!item) {
+      if (projects.some(function (stop) { return shownRatio(stop) > 0.2; })) return;
+      endSaid();
+      refresh();
+      return;
+    }
+    if (said.target === targetOf(item)) return;
+    sayItem(item);
   }
 
   // The one line being said right now, or null. Nothing else opens the box.
@@ -1913,6 +1930,7 @@
 
   function onPageScroll() {
     if (performance.now() >= ignoreTabScrollUntil) onUserScrollIntent(true);
+    followSaidProject();
     if (reduce && !plain) draw(0);
   }
 

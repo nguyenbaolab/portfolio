@@ -21,7 +21,8 @@ Open the local URL Wrangler prints.
 - Previous and Next sit in the header, and in the tour bar during Follow the thread. The creature swings to that ledge and, with sound on, says what is there.
 - Follow the thread starts at the first project and walks on through study, both awards, and contact, waiting until each line is finished. With sound off it walks at reading pace and the box stays shut. Scrolling does not stop it: once the page rests, it reads whatever you scrolled to and carries on from there. Only Pause and Stop halt it.
 - Click or tap the creature while a project is on screen to hear about that project. Elsewhere it says a short hello. During a running tour with sound on it only hops, so the tour voice is not talked over.
-- Study sits on the left, the awards on the right, and contact in the middle, with the ledges crossing the other way, so the creature walks from side to side.
+- If that project line is still open and the reader scrolls to another project, the box, the voice, and the pointing arm switch to the project now on screen. Leaving the projects closes the leftover line.
+- Study sits on the left, the awards on the right, and contact in the middle. Each ledge stands beside its own card: Education on the left with the ledge just to its right, Awards on the right with the ledge just to its left, and Contact in the middle with the ledge on the left of the card.
 - Both award boxes start open. Only a click on a box title closes or reopens it; scrolling and Follow the thread leave them as they are. Plain reading, print, and the no-JavaScript view show everything.
 - With a mouse you can pull the creature around; the silk draws it back. Spin it, or shake it quickly from side to side, and it gets dizzy, then shakes itself off, each with a soft sound when sound is on. On a touch screen a swipe over it or over its box scrolls the page as usual.
 
