@@ -110,7 +110,10 @@ html.js .hud-actions {
 }
 
 .text-btn,
-#speech-close {
+#speech-close,
+#speech-next,
+#tour-pause,
+#tour-stop {
   min-height: 2.5rem;
   padding: 0.25rem 0.7rem;
   border: 1px solid var(--line);
@@ -123,9 +126,24 @@ html.js .hud-actions {
 
 .text-btn:hover,
 #speech-close:hover,
+#speech-next:hover,
+#tour-pause:hover,
+#tour-stop:hover,
 .text-btn[aria-pressed="true"] {
   border-color: var(--amber);
   color: #fff8ec;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 main,
@@ -235,7 +253,6 @@ html.js body:not(.plain) .perch {
 }
 
 html.js body:not(.plain) .hero,
-html.js body:not(.plain) .project-wrap,
 html.js body:not(.plain) .study-wrap,
 html.js body:not(.plain) .awards-wrap,
 html.js body:not(.plain) .contact-wrap {
@@ -245,12 +262,52 @@ html.js body:not(.plain) .contact-wrap {
   align-items: end;
 }
 
-html.js body:not(.plain) .project-wrap,
 html.js body:not(.plain) .study-wrap,
 html.js body:not(.plain) .awards-wrap,
 html.js body:not(.plain) .contact-wrap {
   align-items: start;
   grid-template-columns: minmax(0, 36rem) 8.5rem;
+}
+
+.project-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+html.js body:not(.plain) .project-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 1fr);
+  column-gap: 1rem;
+  row-gap: 1rem;
+  align-items: start;
+}
+
+html.js body:not(.plain) .project-wrap .card {
+  grid-column: 1;
+  grid-row: 1;
+  max-width: none;
+}
+
+html.js body:not(.plain) .project-wrap .media-frame {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+html.js body:not(.plain) .project-wrap .perch {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  align-self: center;
+  width: 9.5rem;
+}
+
+html.js body:not(.plain) .project-wrap.is-flip .card {
+  grid-column: 3;
+}
+
+html.js body:not(.plain) .project-wrap.is-flip .media-frame {
+  grid-column: 1;
 }
 
 .project-wrap,
@@ -283,6 +340,154 @@ html.js body:not(.plain) .contact-wrap {
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(239, 230, 210, 0.06);
+}
+
+.media-frame {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  min-height: 14rem;
+  background: #121814;
+  border: 3px solid #3c463a;
+  box-shadow: inset 0 0 0 2px #1c241e, 0 18px 40px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.media-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(239, 230, 210, 0.035) 0,
+    rgba(239, 230, 210, 0.035) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.media-soon,
+.media-demo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 14rem;
+  padding: 1.2rem 1.15rem;
+}
+
+@media (max-width: 900px) {
+  #speech {
+    padding: 0.5rem 0.65rem 0.5rem;
+  }
+
+  #speech p {
+    margin-bottom: 0.35rem;
+  }
+
+  .media-frame,
+  .media-soon,
+  .media-demo {
+    min-height: 7.4rem;
+  }
+
+  .media-soon,
+  .media-demo {
+    padding: 0.8rem 0.9rem;
+  }
+
+  html.js body:not(.plain) {
+    padding-bottom: 0;
+  }
+
+  html.js body:not(.plain) .project-wrap .media-frame {
+    margin-top: 0.4rem;
+  }
+}
+
+@media (max-width: 900px) {
+  html.js body:not(.plain) {
+    height: 100svh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  html.js body:not(.plain) .hud {
+    position: relative;
+  }
+
+  html.js body:not(.plain) #speech {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    margin: 0.45rem 0.75rem 0.15rem;
+  }
+
+  html.js body:not(.plain) #speech::after {
+    display: none;
+  }
+
+  html.js body:not(.plain) main {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  html.js body.is-tour:not(.plain) main {
+    padding-bottom: 6.8rem;
+  }
+
+  html.js body:not(.plain) .project-wrap,
+  html.js body:not(.plain) .study-wrap,
+  html.js body:not(.plain) .awards-wrap,
+  html.js body:not(.plain) .contact-wrap {
+    padding-top: 1.4rem;
+  }
+
+  html.js body:not(.plain) .site-footer {
+    display: none;
+  }
+}
+
+.media-kicker {
+  margin: 0 0 0.45rem;
+  color: var(--moss);
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.media-title {
+  margin: 0;
+  color: var(--silk);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.media-note {
+  margin: 0.55rem 0 0;
+  color: var(--quiet);
+}
+
+.media-frame img,
+.media-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 22rem;
+  object-fit: contain;
+  background: #0d110e;
+}
+
+.media-demo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
 
 .card::before {
@@ -517,6 +722,49 @@ html.js body:not(.plain) .mascot-hit {
   margin: 0 0 0.55rem;
 }
 
+@media (max-width: 900px) {
+  #speech {
+    padding: 0.5rem 0.65rem 0.5rem;
+  }
+
+  #speech p {
+    margin-bottom: 0.35rem;
+  }
+}
+
+.speech-actions,
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tour-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0.85rem;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  width: min(28rem, calc(100% - 1.25rem));
+  padding: 0.65rem 0.75rem;
+  background: #1a221c;
+  border: 1px solid var(--silk);
+  transform: translateX(-50%);
+}
+
+.tour-bar[hidden] {
+  display: none;
+}
+
+.tour-bar p {
+  margin: 0;
+  color: var(--silk);
+}
+
 #speech::after {
   content: "";
   position: absolute;
@@ -535,8 +783,13 @@ html.js body:not(.plain) .mascot-hit {
   top: 1.1rem;
 }
 
-body.plain #speech {
+body.plain #speech,
+body.plain .tour-bar {
   display: none;
+}
+
+body.is-tour #speech {
+  width: min(22rem, calc(100% - 1.25rem));
 }
 
 @media (min-width: 900px) {
@@ -552,6 +805,33 @@ body.plain #speech {
   }
 }
 
+@media (max-width: 900px) {
+  html.js body:not(.plain) .project-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.js body:not(.plain) .project-wrap .card,
+  html.js body:not(.plain) .project-wrap .media-frame,
+  html.js body:not(.plain) .project-wrap.is-flip .card,
+  html.js body:not(.plain) .project-wrap.is-flip .media-frame,
+  html.js body:not(.plain) .project-wrap .perch {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  html.js body:not(.plain) .project-wrap .card {
+    order: 1;
+  }
+
+  html.js body:not(.plain) .project-wrap .media-frame {
+    order: 2;
+  }
+
+  html.js body:not(.plain) .project-wrap .perch {
+    order: 3;
+  }
+}
+
 @media (max-width: 700px) {
   .hud {
     padding: 0.4rem 0.85rem;
@@ -563,7 +843,6 @@ body.plain #speech {
   }
 
   html.js body:not(.plain) .hero,
-  html.js body:not(.plain) .project-wrap,
   html.js body:not(.plain) .study-wrap,
   html.js body:not(.plain) .awards-wrap,
   html.js body:not(.plain) .contact-wrap {
@@ -571,11 +850,10 @@ body.plain #speech {
   }
 
   html.js body:not(.plain) .perch {
-    justify-self: end;
+    justify-self: center;
     width: 7.25rem;
     height: 8.75rem;
-    margin: 0.2rem 1rem 6.5rem 0;
-    order: -1;
+    margin: 0.4rem auto 5.5rem;
   }
 
   #speech {
@@ -584,6 +862,10 @@ body.plain #speech {
 
   h1 {
     max-width: none;
+  }
+
+  .tour-bar {
+    bottom: 0.55rem;
   }
 }
 
@@ -605,6 +887,10 @@ body.plain #speech {
   html.js body:not(.plain) .slip.is-folded .slip-body {
     display: block;
   }
+
+  .media-frame::before {
+    background: none;
+  }
 }
 
 @media print {
@@ -613,8 +899,23 @@ body.plain #speech {
   #speech,
   .hud-actions,
   .scrub,
+  .tour-bar,
   .thread-link::before {
     display: none !important;
+  }
+
+  .project-wrap {
+    display: block;
+  }
+
+  .media-frame {
+    margin-top: 0.8rem;
+    box-shadow: none;
+    border-color: #999;
+  }
+
+  .media-frame::before {
+    display: none;
   }
 
   body {
@@ -631,7 +932,10 @@ body.plain #speech {
   a,
   .quiet,
   .site-footer p,
-  .tech {
+  .tech,
+  .media-kicker,
+  .media-title,
+  .media-note {
     color: #161616;
   }
 

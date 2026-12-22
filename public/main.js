@@ -7,12 +7,38 @@
   var speech = document.getElementById("speech");
   var speechText = document.getElementById("speech-text");
   var speechClose = document.getElementById("speech-close");
+  var speechNext = document.getElementById("speech-next");
   var soundBtn = document.getElementById("sound");
   var plainBtn = document.getElementById("plain");
+  var followBtn = document.getElementById("follow");
+  var followLink = document.getElementById("follow-link");
+  var tourBar = document.getElementById("tour-bar");
+  var tourStatus = document.getElementById("tour-status");
+  var tourPause = document.getElementById("tour-pause");
+  var tourStop = document.getElementById("tour-stop");
+  var tourLive = document.getElementById("tour-live");
   var perches = Array.prototype.slice.call(document.querySelectorAll(".perch"));
   var stops = Array.prototype.slice.call(document.querySelectorAll(".stop"));
+  var projects = Array.prototype.slice.call(document.querySelectorAll(".project-wrap"));
   var studyLine = document.getElementById("study-line");
   var stitchPull = document.getElementById("stitch-pull");
+  var mainEl = document.getElementById("main");
+
+  function pageScroller() {
+    if (!plain && window.innerWidth <= 900) return mainEl;
+    return null;
+  }
+
+  function scrollPos() {
+    var root = pageScroller();
+    return root ? root.scrollTop : window.scrollY;
+  }
+
+  function scrollMax() {
+    var root = pageScroller();
+    if (root) return Math.max(0, root.scrollHeight - root.clientHeight);
+    return Math.max(0, (document.documentElement.scrollHeight || 0) - viewH);
+  }
 
   var OPENING = [
     "Scroll. I will take the thread through the projects.",
@@ -79,13 +105,102 @@
   var sizedH = 0;
   var sizedDpr = 0;
   var raf = 0;
+  var tourOn = false;
+  var tourPaused = false;
+  var tourIndex = 0;
+  var tourTimer = 0;
+  var tourWaitStarted = 0;
+  var tourWaitLeft = 0;
+  var ignoreScrollUntil = 0;
+  var tourPlayer = null;
+  var beepPlayer = null;
+  var lastLandedProject = "";
 
   function clamp(n, a, b) {
     return Math.max(a, Math.min(b, n));
   }
 
+  function canPlayOgg() {
+    var probe = document.createElement("audio");
+    return !!(probe.canPlayType && probe.canPlayType("audio/ogg; codecs=vorbis"));
+  }
+
+  function audioPath(oggPath) {
+    if (!oggPath) return "";
+    if (canPlayOgg()) return oggPath;
+    return oggPath.replace(/\.ogg$/i, ".mp3");
+  }
+
+  function mediaKind(src) {
+    if (!src) return "";
+    if (/^https?:\/\//i.test(src)) return "demo";
+    if (/\.(mp4|webm|ogv)(\?|$)/i.test(src)) return "video";
+    if (/\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(src)) return "image";
+    return "";
+  }
+
+  function fillMedia(frame) {
+    var src = (frame.getAttribute("data-media") || "").trim();
+    var kind = mediaKind(src);
+    var title = frame.closest(".project-wrap");
+    var name = title && title.id ? title.id : "project";
+    if (!kind) return;
+    frame.innerHTML = "";
+    if (kind === "video") {
+      var video = document.createElement("video");
+      video.src = src;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.setAttribute("aria-label", name + " preview");
+      frame.appendChild(video);
+      return;
+    }
+    if (kind === "image") {
+      var image = document.createElement("img");
+      image.src = src;
+      image.alt = name + " preview";
+      frame.appendChild(image);
+      return;
+    }
+    var box = document.createElement("div");
+    box.className = "media-demo";
+    var kicker = document.createElement("p");
+    kicker.className = "media-kicker";
+    kicker.textContent = "Demo";
+    var link = document.createElement("a");
+    link.href = src;
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open the " + name + " demo";
+    box.appendChild(kicker);
+    box.appendChild(link);
+    frame.appendChild(box);
+  }
+
+  function projectIndexFromStop(index) {
+    var stop = stops[index];
+    if (!stop) return -1;
+    return projects.indexOf(stop);
+  }
+
+  function nextProjectAfter(index) {
+    var current = projectIndexFromStop(index);
+    if (current < 0) {
+      var n;
+      for (n = 0; n < projects.length; n += 1) {
+        if (stops.indexOf(projects[n]) > index) return projects[n];
+      }
+      return null;
+    }
+    return projects[current + 1] || null;
+  }
+
   function linesFor(index) {
     var stop = stops[index];
+    if (tourOn && stop && stop.classList.contains("project-wrap")) {
+      var tour = stop.getAttribute("data-tour");
+      if (tour) return [tour];
+    }
     if (stop && stop.id === "awards") {
       var openSlip = document.querySelector("#awards .slip:not(.is-folded)");
       if (openSlip && openSlip.getAttribute("data-line")) return [openSlip.getAttribute("data-line")];
@@ -117,10 +232,12 @@
 
   function anchor(el) {
     var r = el.getBoundingClientRect();
+    var root = pageScroller();
+    var base = root ? (r.top - root.getBoundingClientRect().top + root.scrollTop) : (r.top + window.scrollY);
     return {
       x: r.left + r.width * 0.5,
       y: r.top + r.height * 0.62,
-      doc: r.top + window.scrollY + r.height * 0.62
+      doc: base + r.height * 0.62
     };
   }
 
@@ -135,9 +252,13 @@
   function segmentProgress(a, b, last) {
     var begin = a.doc - viewH * 0.28;
     var arrive = Math.max(begin + 160, b.doc - viewH * 0.46);
-    var maxScroll = Math.max(0, (document.documentElement.scrollHeight || 0) - viewH);
+    var maxScroll = scrollMax();
     if (last) arrive = Math.min(arrive, Math.max(begin + 80, maxScroll));
-    return clamp((window.scrollY - begin) / Math.max(1, arrive - begin), 0, 1);
+    return clamp((scrollPos() - begin) / Math.max(1, arrive - begin), 0, 1);
+  }
+
+  function setTourLive(text) {
+    if (tourLive && tourLive.textContent !== text) tourLive.textContent = text;
   }
 
   function renderSpeech() {
@@ -146,10 +267,13 @@
       return;
     }
     var index = traveling ? heading : stopIndex;
-    var pack = beatLine && !traveling ? [beatLine] : linesFor(index);
+    var pack = beatLine && !traveling && !tourOn ? [beatLine] : linesFor(index);
     var nextText = pack[lineIndex % pack.length];
     if (speechText.textContent !== nextText) speechText.textContent = nextText;
     if (speech.hidden) speech.hidden = false;
+    var nextStop = nextProjectAfter(stopIndex);
+    var showNext = !tourOn && !!nextStop;
+    if (speechNext.hidden === showNext) speechNext.hidden = !showNext;
     var farewell = !traveling && stops[stopIndex] && stops[stopIndex].id === "contact";
     if (document.body.classList.contains("is-farewell") !== farewell) {
       document.body.classList.toggle("is-farewell", farewell);
@@ -177,7 +301,12 @@
       surpriseUntil = performance.now() + 1500;
     }
     renderSpeech();
-    if (!silent) ding();
+    if (!silent && nextStop && nextStop.classList.contains("project-wrap") && !tourOn) {
+      if (lastLandedProject !== nextStop.id) {
+        lastLandedProject = nextStop.id;
+        playBeep();
+      }
+    }
   }
 
   function stamp(left, top, sx, sy, color, pix) {
@@ -276,64 +405,70 @@
     ctx.stroke();
   }
 
-  function overlaps(box, rect) {
-    return !(box.right < rect.left + 4 || box.left > rect.right - 4 || box.bottom < rect.top + 4 || box.top > rect.bottom - 4);
+  function overlapArea(box, rect) {
+    var width = Math.min(box.right, rect.right) - Math.max(box.left, rect.left);
+    var height = Math.min(box.bottom, rect.bottom) - Math.max(box.top, rect.top);
+    if (width <= 0 || height <= 0) return 0;
+    return width * height;
   }
 
   function placeSpeech(p) {
     if (speech.hidden) return;
-    if (viewW <= 700) {
-      var room = Math.max(136, Math.min(196, p.x - 86));
-      speech.style.width = Math.round(room) + "px";
-    } else {
-      speech.style.width = "";
-    }
+    speech.style.width = viewW <= 900 ? "" : (tourOn ? "22rem" : "16rem");
     var bubbleW = speech.offsetWidth || 240;
     var bubbleH = speech.offsetHeight || 110;
-    var blocks = Array.prototype.slice.call(document.querySelectorAll(".copy, .card")).map(function (el) {
+    if (viewW <= 900) {
+      speech.style.left = "";
+      speech.style.top = "";
+      speech.classList.remove("tail-left");
+      speech.classList.remove("tail-right");
+      return;
+    }
+    var blocks = Array.prototype.slice.call(document.querySelectorAll(".copy, .card, .media-frame")).map(function (el) {
       return el.getBoundingClientRect();
     });
     blocks.push({
-      left: p.x - 36,
-      top: p.y - 42,
-      right: p.x + 38,
-      bottom: p.y + 30,
-      width: 74,
-      height: 72
+      left: p.x - 40,
+      top: p.y - 48,
+      right: p.x + 40,
+      bottom: p.y + 36,
+      width: 80,
+      height: 84
     });
-    var candidates = [
-      { left: p.x + 48, top: p.y - bubbleH * 0.42, tail: "left" },
-      { left: p.x - bubbleW - 48, top: p.y - bubbleH * 0.42, tail: "right" },
-      { left: Math.max(12, Math.min(p.x - bubbleW * 0.5, viewW - bubbleW - 12)), top: p.y + 70, tail: "left" },
-      { left: 12, top: Math.max(72, viewH - bubbleH - 16), tail: "left" }
-    ];
-    var chosen = null;
-    var n;
     var minTop = document.querySelector(".hud").getBoundingClientRect().bottom + 8;
-    for (n = 0; n < candidates.length; n += 1) {
-      var c = candidates[n];
-      if (c.top < minTop) c.top = minTop;
-      if (c.left < 8 || c.left + bubbleW > viewW - 8 || c.top + bubbleH > viewH - 8) continue;
-      var box = { left: c.left, top: c.top, right: c.left + bubbleW, bottom: c.top + bubbleH };
-      var hit = blocks.some(function (rect) {
-        return rect.width > 0 && rect.bottom > 8 && rect.top < viewH - 8 && overlaps(box, rect);
-      });
-      if (!hit) {
-        chosen = c;
-        break;
+    var maxTop = Math.max(minTop, viewH - bubbleH - 8);
+    var spots = [
+      { left: 8, top: minTop },
+      { left: viewW - bubbleW - 8, top: minTop },
+      { left: (viewW - bubbleW) / 2, top: minTop },
+      { left: p.x + 56, top: minTop },
+      { left: p.x - bubbleW - 56, top: minTop },
+      { left: p.x + 56, top: p.y - bubbleH - 12 },
+      { left: p.x - bubbleW - 56, top: p.y - bubbleH - 12 },
+      { left: p.x + 56, top: p.y + 64 },
+      { left: p.x - bubbleW - 56, top: p.y + 64 },
+      { left: 8, top: maxTop },
+      { left: viewW - bubbleW - 8, top: maxTop }
+    ];
+    var chosen = spots[0];
+    var best = Infinity;
+    var n;
+    for (n = 0; n < spots.length; n += 1) {
+      var left = clamp(spots[n].left, 8, Math.max(8, viewW - bubbleW - 8));
+      var top = clamp(spots[n].top, minTop, maxTop);
+      var box = { left: left, top: top, right: left + bubbleW, bottom: top + bubbleH };
+      var area = 0;
+      var b;
+      for (b = 0; b < blocks.length; b += 1) {
+        var rect = blocks[b];
+        if (rect.width <= 0 || rect.bottom < 0 || rect.top > viewH) continue;
+        area += overlapArea(box, rect);
       }
-    }
-    if (!chosen) {
-      var roomRight = viewW - (p.x + 48 + bubbleW);
-      chosen = roomRight >= 8 ? {
-        left: p.x + 48,
-        top: clamp(p.y - bubbleH * 0.42, minTop, viewH - bubbleH - 8),
-        tail: "left"
-      } : {
-        left: clamp(viewW <= 700 ? 10 : p.x - bubbleW - 48, 8, Math.max(8, viewW - bubbleW - 8)),
-        top: clamp(p.y + 72, minTop, viewH - bubbleH - 8),
-        tail: "right"
-      };
+      if (area < best) {
+        best = area;
+        chosen = { left: left, top: top, tail: left + bubbleW * 0.5 < p.x ? "right" : "left" };
+        if (area === 0) break;
+      }
     }
     speech.style.left = Math.round(chosen.left) + "px";
     speech.style.top = Math.round(chosen.top) + "px";
@@ -383,7 +518,7 @@
     var star;
     for (star = 0; star < STARS.length; star += 1) {
       var item = STARS[star];
-      var sy = (item.y * viewH - window.scrollY * item.p) % viewH;
+      var sy = (item.y * viewH - scrollPos() * item.p) % viewH;
       if (sy < 0) sy += viewH;
       ctx.fillStyle = "rgba(217,211,198," + item.a + ")";
       ctx.fillRect(Math.round(item.x * viewW + shiftX), Math.round(sy + shiftY), item.s, item.s);
@@ -399,7 +534,7 @@
       var t = 0;
       var sagAmt = SAG[s] || 48;
       if (reduce) {
-        t = points[s + 1].doc < window.scrollY + viewH * 0.62 ? 1 : 0;
+        t = points[s + 1].doc < scrollPos() + viewH * 0.62 ? 1 : 0;
       } else if (!locked) {
         t = segmentProgress(points[s], points[s + 1], last);
       }
@@ -423,7 +558,7 @@
     if (reduce) {
       arrived = 0;
       for (s = 0; s < points.length; s += 1) {
-        if (points[s].doc < window.scrollY + viewH * 0.62) arrived = s;
+        if (points[s].doc < scrollPos() + viewH * 0.62) arrived = s;
       }
       ride = points[arrived];
       moving = false;
@@ -442,7 +577,7 @@
       else arrived = stopIndex;
     }
 
-    var atEnd = window.scrollY >= Math.max(0, (document.documentElement.scrollHeight || 0) - viewH) - 2;
+    var atEnd = scrollPos() >= scrollMax() - 2;
     if (!reduce && atEnd && points.length) arrived = points.length - 1;
     traveling = !reduce && moving && activeT < 0.84 && !atEnd;
     var mood = "perch";
@@ -496,6 +631,20 @@
     return audioCtx.resume().then(function () { return audioCtx; });
   }
 
+  function playBeep() {
+    if (!soundOn) return;
+    if (!beepPlayer) {
+      beepPlayer = new Audio(audioPath("audio/beep.ogg"));
+      beepPlayer.preload = "auto";
+    }
+    try {
+      beepPlayer.pause();
+      beepPlayer.currentTime = 0;
+      var play = beepPlayer.play();
+      if (play && play.catch) play.catch(function () {});
+    } catch (err) {}
+  }
+
   function ding() {
     if (!soundOn) return;
     ensureAudio().then(function (actx) {
@@ -516,12 +665,155 @@
     }).catch(function () {});
   }
 
+  function stopTourAudio() {
+    if (!tourPlayer) return;
+    tourPlayer.pause();
+    tourPlayer.removeAttribute("src");
+    tourPlayer.load();
+  }
+
+  function readingMs(text) {
+    var words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(4500, Math.round(words * 380));
+  }
+
+  function clearTourTimer() {
+    if (tourTimer) {
+      window.clearTimeout(tourTimer);
+      tourTimer = 0;
+    }
+  }
+
+  function scrollToEl(el) {
+    if (!el) return;
+    ignoreScrollUntil = performance.now() + (reduce ? 120 : 1600);
+    var root = pageScroller();
+    if (root) {
+      var top = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 8;
+      root.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+      return;
+    }
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  function updateTourUi() {
+    if (!tourBar) return;
+    tourBar.hidden = !tourOn;
+    document.body.classList.toggle("is-tour", tourOn);
+    if (!tourOn) return;
+    var project = projects[tourIndex];
+    var label = project ? project.id : "projects";
+    tourStatus.textContent = tourPaused ? "Paused at " + label : "Following the thread: " + label;
+    tourPause.textContent = tourPaused ? "Resume" : "Pause";
+    tourPause.setAttribute("aria-pressed", tourPaused ? "true" : "false");
+  }
+
+  function finishTourWait() {
+    if (!tourOn || tourPaused) return;
+    if (tourIndex >= projects.length - 1) {
+      stopTour();
+      setTourLive("The project tour is finished.");
+      return;
+    }
+    goTour(tourIndex + 1);
+  }
+
+  function armTourWait(ms) {
+    clearTourTimer();
+    tourWaitLeft = ms;
+    tourWaitStarted = performance.now();
+    tourTimer = window.setTimeout(finishTourWait, ms);
+  }
+
+  function playTourClip(project) {
+    stopTourAudio();
+    var text = project.getAttribute("data-tour") || project.getAttribute("data-land") || "";
+    closed = false;
+    lineIndex = 0;
+    beatLine = "";
+    renderSpeech();
+    if (soundOn && project.getAttribute("data-audio")) {
+      if (!tourPlayer) tourPlayer = new Audio();
+      tourPlayer.src = audioPath(project.getAttribute("data-audio"));
+      tourPlayer.onended = function () {
+        if (tourOn && !tourPaused) finishTourWait();
+      };
+      var play = tourPlayer.play();
+      if (play && play.catch) {
+        play.catch(function () {
+          armTourWait(readingMs(text));
+        });
+      }
+      return;
+    }
+    armTourWait(readingMs(text));
+  }
+
+  function goTour(index) {
+    if (!tourOn) return;
+    tourIndex = clamp(index, 0, projects.length - 1);
+    var project = projects[tourIndex];
+    updateTourUi();
+    setTourLive((project.getAttribute("data-tour") || project.id) + "");
+    scrollToEl(project);
+    window.setTimeout(function () {
+      if (!tourOn || tourPaused) return;
+      playTourClip(project);
+    }, reduce ? 40 : 700);
+  }
+
+  function pauseTour(fromUser) {
+    if (!tourOn || tourPaused) return;
+    tourPaused = true;
+    if (tourWaitStarted) {
+      tourWaitLeft = Math.max(0, tourWaitLeft - (performance.now() - tourWaitStarted));
+    }
+    clearTourTimer();
+    if (tourPlayer && !tourPlayer.paused) tourPlayer.pause();
+    updateTourUi();
+    if (fromUser) setTourLive("Tour paused because the page was scrolled.");
+    else setTourLive("Tour paused.");
+  }
+
+  function resumeTour() {
+    if (!tourOn || !tourPaused) return;
+    tourPaused = false;
+    updateTourUi();
+    setTourLive("Tour resumed.");
+    var project = projects[tourIndex];
+    if (soundOn && tourPlayer && tourPlayer.src && !tourPlayer.ended) {
+      var play = tourPlayer.play();
+      if (play && play.catch) play.catch(function () { armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour"))); });
+      return;
+    }
+    armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour")));
+  }
+
+  function startTour() {
+    if (plain) setPlain(false);
+    tourOn = true;
+    tourPaused = false;
+    closed = false;
+    updateTourUi();
+    goTour(0);
+  }
+
+  function stopTour() {
+    tourOn = false;
+    tourPaused = false;
+    clearTourTimer();
+    stopTourAudio();
+    updateTourUi();
+    renderSpeech();
+  }
+
   function setPlain(next) {
     plain = next;
     document.body.classList.toggle("plain", plain);
     plainBtn.setAttribute("aria-pressed", String(plain));
     plainBtn.textContent = plain ? "Pixel view" : "Plain reading";
     if (plain) {
+      stopTour();
       stopLoop();
       speech.hidden = true;
       if (studyLine) studyLine.style.setProperty("--stitch", "100%");
@@ -534,16 +826,41 @@
     }
   }
 
+  function onUserScrollIntent(fromScrollEvent) {
+    if (!tourOn || tourPaused) return;
+    if (fromScrollEvent && performance.now() < ignoreScrollUntil) return;
+    pauseTour(true);
+  }
+
   soundBtn.addEventListener("click", function () {
     soundOn = !soundOn;
     soundBtn.setAttribute("aria-pressed", String(soundOn));
     soundBtn.textContent = soundOn ? "Sound on" : "Sound off";
-    if (soundOn) ding();
+    if (soundOn) {
+      playBeep();
+      if (tourOn && !tourPaused) playTourClip(projects[tourIndex]);
+    } else {
+      stopTourAudio();
+      if (tourOn && !tourPaused) armTourWait(readingMs(projects[tourIndex].getAttribute("data-tour")));
+    }
   });
 
   plainBtn.addEventListener("click", function () {
     setPlain(!plain);
   });
+
+  if (followBtn) {
+    followBtn.addEventListener("click", function () {
+      startTour();
+    });
+  }
+
+  if (followLink) {
+    followLink.addEventListener("click", function (event) {
+      event.preventDefault();
+      startTour();
+    });
+  }
 
   mascot.addEventListener("click", function () {
     var pack = linesFor(stopIndex);
@@ -565,6 +882,23 @@
     speech.hidden = true;
   });
 
+  speechNext.addEventListener("click", function () {
+    var next = nextProjectAfter(stopIndex);
+    if (!next) return;
+    closed = false;
+    scrollToEl(next);
+  });
+
+  tourPause.addEventListener("click", function () {
+    if (tourPaused) resumeTour();
+    else pauseTour(false);
+  });
+
+  tourStop.addEventListener("click", function () {
+    stopTour();
+    setTourLive("Tour stopped.");
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll(".beats"), function (input) {
     var beats = (input.getAttribute("data-beats") || "").split("|");
     var card = input.closest(".card");
@@ -577,7 +911,7 @@
       for (n = 0; n < items.length; n += 1) items[n].classList.toggle("is-on", n === index);
       if (fill) fill.style.width = (18 + index * 41) + "%";
       var section = card.closest(".stop");
-      if (section && stops[stopIndex] === section && !traveling) {
+      if (section && stops[stopIndex] === section && !traveling && !tourOn) {
         beatLine = text;
         lineIndex = 0;
         closed = false;
@@ -616,6 +950,8 @@
     });
   });
 
+  Array.prototype.forEach.call(document.querySelectorAll(".media-frame"), fillMedia);
+
   window.addEventListener("pointermove", function (event) {
     pointerX = event.clientX / Math.max(1, viewW);
     pointerY = event.clientY / Math.max(1, viewH);
@@ -628,7 +964,23 @@
 
   window.addEventListener("scroll", function () {
     if (reduce && !plain) draw(0);
+    onUserScrollIntent(true);
   }, { passive: true });
+
+  if (mainEl) {
+    mainEl.addEventListener("scroll", function () {
+      if (reduce && !plain) draw(0);
+      onUserScrollIntent(true);
+    }, { passive: true });
+  }
+
+  window.addEventListener("wheel", function () { onUserScrollIntent(false); }, { passive: true });
+  window.addEventListener("touchmove", function () { onUserScrollIntent(false); }, { passive: true });
+  window.addEventListener("keydown", function (event) {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].indexOf(event.key) !== -1) {
+      onUserScrollIntent(false);
+    }
+  });
 
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) stopLoop();
