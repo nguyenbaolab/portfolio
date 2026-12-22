@@ -694,33 +694,26 @@ html.js body:not(.plain) .stitch {
   clip-path: inset(0 calc(100% - var(--stitch, 100%)) 0 0);
 }
 
-.slip {
+.award-box {
   max-width: 36rem;
-  margin: 0.7rem 0 0;
+  margin-top: 0.7rem;
   background: var(--panel);
   border: 1px solid var(--line);
   border-left: 3px solid var(--amber);
 }
 
-.slip-toggle {
-  display: block;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.75rem 1rem;
-  border: 0;
-  background: transparent;
+.slip {
+  padding: 0.85rem 1rem 0.9rem;
+}
+
+.slip + .slip {
+  border-top: 1px solid var(--line);
+}
+
+.slip-title {
+  margin: 0 0 0.3rem;
   color: var(--silk);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-html.js body:not(.plain) .slip.is-folded .slip-body {
-  display: none;
-}
-
-.slip-body {
-  padding: 0 1rem 0.9rem;
+  font-size: 1rem;
 }
 
 .slip-body p {
@@ -998,6 +991,11 @@ body.is-tour:not(.plain) .speech-actions {
     margin: 0.4rem auto 5.5rem;
   }
 
+  /* The open awards box is tall: lift the ledge so it stays on screen. */
+  html.js body:not(.plain) .awards-wrap .perch {
+    margin-top: -1.5rem;
+  }
+
   #speech {
     width: min(13.25rem, calc(100% - 8.5rem));
   }
@@ -1034,10 +1032,6 @@ body.is-tour:not(.plain) .speech-actions {
 
   html.js body:not(.plain) .stitch {
     clip-path: none;
-  }
-
-  html.js body:not(.plain) .slip.is-folded .slip-body {
-    display: block;
   }
 
   .media-frame::before {
@@ -1124,10 +1118,6 @@ body.is-tour:not(.plain) .speech-actions {
 
   .stitch {
     clip-path: none !important;
-  }
-
-  .slip-body {
-    display: block !important;
   }
 
   .site-footer {

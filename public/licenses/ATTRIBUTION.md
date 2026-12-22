@@ -20,7 +20,8 @@ The family name Atkinson Hyperlegible is a Reserved Font Name. These files are u
 
 ## Tour speech
 
-The Follow the thread clips in `public/audio/tour-*.ogg` and `public/audio/tour-*.mp3`
+The Follow the thread clips in `public/audio/tour-*.ogg` and `public/audio/tour-*.mp3`,
+and the hello clips in `public/audio/greet-*.ogg` and `public/audio/greet-*.mp3`,
 were generated on this machine with Piper (`piper-tts` 1.9.2), a local neural
 text-to-speech engine. Piper is licensed under GPL-3.0-or-later. The engine is not
 shipped with this site; only the generated audio files are.
@@ -32,7 +33,7 @@ The piper-voices collection is published under the MIT license.
 
 The spoken lines are the project descriptions already on this page, plus short
 lines for the opening, study, the two awards, and contact, built from the text of
-those sections.
+those sections, plus the two hello lines the creature says when it is clicked.
 
 ## Beep
 

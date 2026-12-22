@@ -63,10 +63,12 @@
     return Math.max(0, (document.documentElement.scrollHeight || 0) - viewH);
   }
 
-  var OPENING = [
-    "Scroll. I will take the thread through the projects.",
-    "Bao builds applications and AI agent systems in Finland.",
-    "Small tools, scoped to a real problem. Self-taught, graduated from LAB University of Applied Sciences."
+  var OPENING = "Scroll. I will take the thread through the projects.";
+
+  // Said when the creature is tapped, one line per tap.
+  var GREETINGS = [
+    { text: "Hi! I'm Bao's little companion.", audio: "audio/greet-hello.ogg" },
+    { text: "Want a tour? Follow the thread!", audio: "audio/greet-tour.ogg" }
   ];
 
   var BODY = [
@@ -107,9 +109,7 @@
   var reduce = reduceQuery.matches;
   var plain = false;
   var soundOn = false;
-  var audioCtx = null;
   var stopIndex = 0;
-  var lineIndex = 0;
   var closed = false;
   var traveling = false;
   var heading = 0;
@@ -152,6 +152,23 @@
   var shakeUntil = 0;
   var swallowClick = false;
   var closedPos = 0;
+  var greet = null;
+  var greetTurn = 0;
+  var greetTimer = 0;
+  var greetPlayer = null;
+  var talkUntil = 0;
+  var talkTimer = 0;
+  // Ledge the creature has been sent to, and the swing that gets it there.
+  var dock = -1;
+  var dockLeft = false;
+  var glide = null;
+  var lastRide = null;
+  var GLIDE_MS = 900;
+  var SHAKE_SWING = 40;
+  var SHAKE_GAP_MS = 450;
+  var SHAKE_TURNS = 4;
+  // Room under a bubble for the body and its raised hand.
+  var BUBBLE_CLEAR = 56;
   var SPRING_MS = 700;
   var DIZZY_MS = 1800;
   var SHAKE_MS = 700;
@@ -313,13 +330,6 @@
     return itemIndexOf(section) + (section === awards ? awardStep : 0);
   }
 
-  function openSlip(slip) {
-    if (!slip) return;
-    slip.classList.remove("is-folded");
-    var button = slip.querySelector(".slip-toggle");
-    if (button) button.setAttribute("aria-expanded", "true");
-  }
-
   function clearAwardTimer() {
     if (awardTimer) window.clearTimeout(awardTimer);
     awardTimer = 0;
@@ -337,13 +347,12 @@
     awardTimer = window.setTimeout(function () {
       awardTimer = 0;
       awardStep += 1;
-      openSlip(slips[awardStep]);
       armAwardStep();
       renderSpeech();
     }, readingMs(slips[awardStep].getAttribute("data-line")));
   }
 
-  // Reaching Awards by hand opens the box and steps through both notes.
+  // Reaching Awards by hand opens the bubble and steps through both awards.
   function updateAwardWalk() {
     if (tourOn || plain) return;
     var active = navIndex >= 0 ? ITEMS[navIndex].section === awards : reachedSection() === awards;
@@ -355,7 +364,6 @@
     awardWalking = true;
     awardStep = 0;
     reopenAfterScroll();
-    openSlip(slips[0]);
     playBeep();
     armAwardStep();
   }
@@ -365,35 +373,35 @@
     var item = ITEMS[index];
     navIndex = index;
     closed = false;
-    lineIndex = 0;
     beatLine = "";
+    endGreeting();
+    sendTo(item.section);
     if (item.slip) {
       clearAwardTimer();
       awardWalking = true;
       awardStep = slips.indexOf(item.slip);
-      openSlip(item.slip);
     }
     if (!item.slip || shownRatio(item.section) < 0.6) scrollToEl(item.section);
     renderSpeech();
+    redraw();
   }
 
-  function linesFor(index) {
-    if (tourOn) return [ITEMS[tourIndex].source.getAttribute("data-tour")];
+  function lineFor(index) {
+    if (tourOn) return ITEMS[tourIndex].source.getAttribute("data-tour");
     if (navIndex >= 0) {
       if (navIndex === 0) return OPENING;
       var chosen = ITEMS[navIndex];
-      return [chosen.source.getAttribute(chosen.slip ? "data-line" : "data-land")];
+      return chosen.source.getAttribute(chosen.slip ? "data-line" : "data-land");
     }
-    if (awardWalking) return [slips[awardStep].getAttribute("data-line")];
+    if (awardWalking) return slips[awardStep].getAttribute("data-line");
     var stop = stops[index];
     if (!stop || (index <= 0 && !traveling)) return OPENING;
     if (traveling) {
       var travel = stop.getAttribute("data-travel");
-      if (travel) return [travel];
+      if (travel) return travel;
     }
     if (index <= 0) return OPENING;
-    var land = stop.getAttribute("data-land") || stop.getAttribute("data-line");
-    return land ? [land] : OPENING;
+    return stop.getAttribute("data-land") || stop.getAttribute("data-line") || OPENING;
   }
 
   function resize() {
@@ -454,10 +462,16 @@
     }
     var index = traveling ? heading : stopIndex;
     var introducing = tourOn || navIndex >= 0 || awardWalking;
-    var pack = !introducing && beatLine && !traveling ? [beatLine] : linesFor(index);
-    var nextText = pack[lineIndex % pack.length];
-    if (speechText.textContent !== nextText) speechText.textContent = nextText;
+    if (greet && Math.abs(scrollPos() - greet.pos) > 60) endGreeting();
+    var nextText = !introducing && beatLine && !traveling ? beatLine : lineFor(index);
+    if (greet && tourState !== "travel" && tourState !== "play") nextText = greet.text;
+    var fresh = speech.hidden;
+    if (speechText.textContent !== nextText) {
+      speechText.textContent = nextText;
+      fresh = true;
+    }
     if (speech.hidden) speech.hidden = false;
+    if (fresh) startTalking(nextText);
     var at = currentIndex();
     setOff(speechPrev, at <= 0);
     setOff(speechNext, at >= ITEMS.length - 1);
@@ -467,12 +481,91 @@
     }
   }
 
-  function setNotesOpen(open) {
-    Array.prototype.forEach.call(document.querySelectorAll("#awards .slip"), function (slip) {
-      slip.classList.toggle("is-folded", !open);
-      var button = slip.querySelector(".slip-toggle");
-      if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+  // Reduced motion has no frame loop, so changes of pose ask for one frame.
+  function redraw() {
+    if (!reduce || plain) return;
+    window.requestAnimationFrame(function () {
+      if (!plain) draw(0);
     });
+  }
+
+  function talkMs(text) {
+    var words = String(text || "").trim().split(/\s+/).length;
+    return clamp(words * 330, 1800, 9000);
+  }
+
+  // How long a written line counts as being said.
+  function startTalking(text) {
+    var ms = talkMs(text);
+    talkUntil = performance.now() + ms;
+    if (talkTimer) window.clearTimeout(talkTimer);
+    talkTimer = window.setTimeout(redraw, ms + 50);
+    redraw();
+  }
+
+  function greetAudioOn() {
+    return !!(greetPlayer && !greetPlayer.paused && !greetPlayer.ended);
+  }
+
+  function isTalking() {
+    if (plain || speech.hidden) return false;
+    if (greetAudioOn()) return true;
+    if (tourState === "play") return !tourClipDone;
+    if (tourState === "travel") return false;
+    return performance.now() < talkUntil;
+  }
+
+  function stopGreetAudio() {
+    if (greetPlayer) greetPlayer.pause();
+  }
+
+  function endGreeting() {
+    if (greetTimer) window.clearTimeout(greetTimer);
+    greetTimer = 0;
+    if (!greet) return;
+    greet = null;
+    stopGreetAudio();
+  }
+
+  function expireGreeting() {
+    greetTimer = 0;
+    // Let a voice clip finish before the bubble goes back to its own line.
+    if (greetAudioOn()) {
+      greetTimer = window.setTimeout(expireGreeting, 300);
+      return;
+    }
+    endGreeting();
+    renderSpeech();
+    talkUntil = 0;
+    redraw();
+  }
+
+  function sayGreeting() {
+    endGreeting();
+    var line = GREETINGS[greetTurn];
+    greetTurn = (greetTurn + 1) % GREETINGS.length;
+    closed = false;
+    greet = { text: line.text, pos: scrollPos() };
+    greetTimer = window.setTimeout(expireGreeting, 3800);
+    if (soundOn) {
+      if (!greetPlayer) greetPlayer = new Audio();
+      greetPlayer.src = audioPath(line.audio);
+      var play = greetPlayer.play();
+      if (play && play.catch) play.catch(function () {});
+    }
+    renderSpeech();
+    startTalking(line.text);
+  }
+
+  function sendTo(section) {
+    dock = stops.indexOf(section);
+    dockLeft = false;
+    swingFromHere();
+  }
+
+  // Ease from where the creature is now to wherever it belongs next.
+  function swingFromHere() {
+    glide = !reduce && lastRide ? { start: performance.now(), from: lastRide } : null;
   }
 
   // Close holds until the page is scrolled. Hiding the bubble resizes the small
@@ -485,7 +578,6 @@
     if (next === stopIndex) return;
     var previous = stops[stopIndex];
     stopIndex = next;
-    lineIndex = 0;
     beatLine = "";
     reopenAfterScroll();
     var nextStop = stops[stopIndex];
@@ -550,7 +642,30 @@
     });
   }
 
-  function drawCreature(cx, cy, phase, moving, mood, dizzy, tilt) {
+  // One arm raised from the near side of the body, aimed at the speech box.
+  function drawPointingArm(cx, cy) {
+    var box = speech.getBoundingClientRect();
+    if (!box.width) return;
+    var side = box.left + box.width * 0.5 < cx ? -1 : 1;
+    var sx = cx + side * 34;
+    var sy = cy - 8;
+    var out = (clamp(sx, box.left, box.right) - sx) * side;
+    var up = sy - clamp(sy, box.top, box.bottom);
+    var angle = clamp(Math.atan2(up, out), 0.3, 1.1);
+    var ux = Math.cos(angle) * side;
+    var uy = -Math.sin(angle);
+    function block(reach, size, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(sx + ux * reach - size / 2), Math.round(sy + uy * reach - size / 2), size, size);
+    }
+    var reach;
+    for (reach = 0; reach <= 25; reach += 5) block(reach, 7, "#808a76");
+    block(32, 11, "#d5d0c2");
+    block(40, 5, "#efe6d2");
+    block(45, 5, "#efe6d2");
+  }
+
+  function drawCreature(cx, cy, phase, moving, mood, dizzy, tilt, pointing) {
     var pix = 5;
     var cols = BODY[0].length;
     var rows = BODY.length;
@@ -607,6 +722,7 @@
       stamp(left, top, x2, 16, "#b7c0b0", pix);
     }
     if (dizzy) drawDizzyEyes(cx, cy);
+    else if (pointing) drawPointingArm(cx, cy);
     ctx.restore();
   }
 
@@ -864,6 +980,23 @@
       ctx.fillRect(Math.round(item.x * viewW + shiftX), Math.round(sy + shiftY), item.s, item.s);
     }
 
+    // The reader has scrolled on to another block: back to following the scroll.
+    if (dock >= 0 && dockLeft && (!tourOn || tourPaused) && reachedSection() !== stops[dock]) {
+      dock = -1;
+      swingFromHere();
+    }
+    // A wide tour bubble can cover the ledge, so the ledge drops below it.
+    if (dock >= 0 && tourOn && viewW > 900) {
+      placeSpeech(points[dock]);
+      if (!speech.hidden) {
+        var cover = speech.getBoundingClientRect();
+        var spot = points[dock];
+        if (spot.x > cover.left - 64 && spot.x < cover.right + 64 && spot.y > cover.top && spot.y < cover.bottom + BUBBLE_CLEAR) {
+          spot.y = Math.min(viewH - 48, cover.bottom + BUBBLE_CLEAR);
+        }
+      }
+    }
+
     for (s = 0; s < points.length; s += 1) {
       drawLedge(points[s].x, points[s].y, perches[s].classList.contains("perch-last"));
     }
@@ -873,14 +1006,16 @@
       var last = s === points.length - 2;
       var t = 0;
       var sagAmt = SAG[s] || 48;
-      if (reduce) {
+      if (dock >= 0) {
+        t = s < dock ? 1 : 0;
+      } else if (reduce) {
         t = points[s + 1].doc < scrollPos() + viewH * 0.62 ? 1 : 0;
       } else if (!locked) {
         t = segmentProgress(points[s], points[s + 1], last);
       }
       if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
       else drawSilk({ x: 12, y: points[s].y }, { x: 12, y: points[s + 1].y }, t, 0);
-      if (locked) continue;
+      if (locked || dock >= 0) continue;
       if (t < 0.995) {
         ride = silkPoint(t, points[s], points[s + 1], sagAmt);
         activeT = t;
@@ -921,8 +1056,41 @@
     var atEnd = scrollPos() >= scrollMax() - 2;
     if (!reduce && atEnd && points.length) arrived = points.length - 1;
     traveling = !reduce && moving && activeT < 0.84 && !atEnd;
-    var mood = "perch";
     var clock = now || 0;
+    var time = performance.now();
+    if (dock >= 0) {
+      ride = { x: points[dock].x, y: points[dock].y };
+      arrived = dock;
+      heading = dock;
+      moving = false;
+      traveling = false;
+    } else {
+      ride = { x: ride.x, y: ride.y };
+      clampRideToGap(ride);
+      if (tourOn && viewW > 900) {
+        placeSpeech(ride);
+        if (!speech.hidden) {
+          var bubble = speech.getBoundingClientRect();
+          var under = ride.x > bubble.left - 64 && ride.x < bubble.right + 64;
+          if (under && ride.y < bubble.bottom + BUBBLE_CLEAR) ride.y = Math.min(viewH - 48, bubble.bottom + BUBBLE_CLEAR);
+          clampRideToGap(ride);
+        }
+      }
+    }
+    if (glide) {
+      var u = (time - glide.start) / GLIDE_MS;
+      if (u >= 1) {
+        glide = null;
+      } else {
+        var left = 1 - u * u * (3 - 2 * u);
+        var hopX = (glide.from.x - ride.x) * left;
+        var hopY = (glide.from.y - ride.y) * left + Math.sin(u * Math.PI) * 28;
+        ride = { x: ride.x + hopX, y: ride.y + hopY };
+        moving = true;
+      }
+    }
+    lastRide = { x: ride.x, y: ride.y };
+    var mood = "perch";
     if (clock < hopUntil) mood = "hop";
     else if (clock < surpriseUntil) mood = "surprise";
     else if (stops[arrived] && stops[arrived].id === "contact" && !moving) mood = "settle";
@@ -936,19 +1104,8 @@
     }
     if (mood === "settle") drawNest(ride.x, ride.y);
 
-    clampRideToGap(ride);
-    if (tourOn && viewW > 900) {
-      placeSpeech(ride);
-      if (!speech.hidden) {
-        var bubble = speech.getBoundingClientRect();
-        var under = ride.x > bubble.left - 64 && ride.x < bubble.right + 64;
-        if (under && ride.y < bubble.bottom + 42) ride.y = Math.min(viewH - 48, bubble.bottom + 42);
-        clampRideToGap(ride);
-      }
-    }
     home.x = ride.x;
     home.y = ride.y;
-    var time = performance.now();
     advanceSpring(time);
     var at = { x: ride.x + pull.x, y: ride.y + pull.y };
     var dizzy = (drag && drag.dizzy) || time < dizzyUntil;
@@ -960,20 +1117,22 @@
       var stageCtx = ctx;
       ctx = topCtx;
       drawRope(ride, at);
-      drawCreature(at.x, at.y, phase, !reduce, "hurry", dizzy, tilt);
+      drawCreature(at.x, at.y, phase, !reduce, "hurry", dizzy, tilt, isTalking());
       ctx = stageCtx;
     } else {
       showTopLayer(false);
-      drawCreature(at.x, at.y, phase, moving, mood, dizzy, tilt);
+      drawCreature(at.x, at.y, phase, moving, mood, dizzy, tilt, isTalking());
     }
     setStop(arrived, false);
     renderSpeech();
+    // Keep the bubble still while the creature is still swinging to its ledge.
+    var bubbleAnchor = dock >= 0 ? points[dock] : ride;
 
     var hit = 128;
     mascot.style.transform = "translate(" + Math.round(at.x - hit / 2) + "px," + Math.round(at.y - hit / 2 - 10) + "px)";
     syncMascotHit();
     syncStitch();
-    placeSpeech(ride);
+    placeSpeech(bubbleAnchor);
   }
 
   function clampRideToGap(ride) {
@@ -1057,13 +1216,6 @@
     raf = 0;
   }
 
-  function ensureAudio() {
-    var Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return Promise.reject(new Error("no audio"));
-    if (!audioCtx) audioCtx = new Ctx();
-    return audioCtx.resume().then(function () { return audioCtx; });
-  }
-
   function playBeep() {
     if (!soundOn) return;
     if (!beepPlayer) {
@@ -1076,26 +1228,6 @@
       var play = beepPlayer.play();
       if (play && play.catch) play.catch(function () {});
     } catch (err) {}
-  }
-
-  function ding() {
-    if (!soundOn) return;
-    ensureAudio().then(function (actx) {
-      var now = actx.currentTime;
-      [880, 1318].forEach(function (freq, idx) {
-        var osc = actx.createOscillator();
-        var gain = actx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.012 + idx * 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2 + idx * 0.04);
-        osc.connect(gain);
-        gain.connect(actx.destination);
-        osc.start(now + idx * 0.03);
-        osc.stop(now + 0.26 + idx * 0.04);
-      });
-    }).catch(function () {});
   }
 
   function stopTourAudio() {
@@ -1214,9 +1346,9 @@
     clearSettle();
     tourClipDone = false;
     if (clipIsTourAudio()) stopTourAudio();
-    lineIndex = 0;
+    endGreeting();
     closed = false;
-    openSlip(item.slip);
+    sendTo(item.section);
   }
 
   function playTourClip(item) {
@@ -1226,8 +1358,8 @@
     var source = item.source;
     var text = source.getAttribute("data-tour") || "";
     closed = false;
-    lineIndex = 0;
     beatLine = "";
+    endGreeting();
     tourClipPending = false;
     tourClipStarted = true;
     tourClipDone = false;
@@ -1323,6 +1455,7 @@
     updateTourUi();
     renderSpeech();
     scrollToEl(ITEMS[index].section);
+    redraw();
   }
 
   function pauseTour() {
@@ -1348,6 +1481,7 @@
 
   function resumeTour() {
     if (tourState !== "paused") return;
+    endGreeting();
     setTourState(tourPausedFrom === "travel" ? "travel" : "play");
     setTourLive("Tour resumed.");
     var item = ITEMS[tourIndex];
@@ -1464,14 +1598,16 @@
       spring = null;
       pull.x = 0;
       pull.y = 0;
+      endGreeting();
+      dock = -1;
+      glide = null;
+      lastRide = null;
       showTopLayer(false);
       document.body.classList.remove("is-dragging");
       speech.hidden = true;
       if (studyLine) studyLine.style.setProperty("--stitch", "100%");
-      setNotesOpen(true);
     } else {
       closed = false;
-      if (!reduce) setNotesOpen(false);
       renderSpeech();
       start();
     }
@@ -1481,6 +1617,7 @@
   function onUserScrollIntent(fromScrollEvent) {
     if (fromScrollEvent && performance.now() < ignoreScrollUntil) return;
     if (!fromScrollEvent) ignoreScrollUntil = 0;
+    dockLeft = true;
     if (!tourOn) {
       navIndex = -1;
       return;
@@ -1506,6 +1643,7 @@
       if (tourState === "play" || tourState === "travel") playTourClip(ITEMS[tourIndex]);
     } else {
       stopTourAudio();
+      stopGreetAudio();
       if (tourOn && !tourPaused) armTourWait(readingMs(ITEMS[tourIndex].source.getAttribute("data-tour")));
     }
   });
@@ -1528,15 +1666,11 @@
   }
 
   function onMascotTap() {
-    var pack = linesFor(stopIndex);
-    if (closed) {
-      closed = false;
-      lineIndex = 0;
-    } else if (pack.length > 1) {
-      lineIndex += 1;
-    }
-    renderSpeech();
-    ding();
+    hopUntil = performance.now() + 640;
+    // The creature is already mid-sentence in a running tour: just a hop.
+    if (tourState === "travel" || tourState === "play") return;
+    sayGreeting();
+    redraw();
   }
 
   function onMascotClick() {
@@ -1559,6 +1693,11 @@
       lastY: event.clientY,
       heading: null,
       turn: 0,
+      side: 0,
+      edge: event.clientX,
+      swingFrom: event.clientX,
+      turnedAt: 0,
+      shakes: 0,
       moved: false,
       dizzy: performance.now() < dizzyUntil
     };
@@ -1581,6 +1720,29 @@
     if (Math.abs(drag.turn) >= Math.PI * 3) drag.dizzy = true;
   }
 
+  // Fast, wide, repeated side to side. A slow or single change of mind resets it.
+  function trackShake(x) {
+    var back = (drag.edge - x) * drag.side;
+    if (!drag.side) {
+      if (Math.abs(x - drag.edge) < 12) return;
+      drag.side = x > drag.edge ? 1 : -1;
+      drag.edge = x;
+    } else if (back < 0) {
+      drag.edge = x;
+    } else if (back >= 24) {
+      var now = performance.now();
+      var wide = Math.abs(drag.edge - drag.swingFrom) >= SHAKE_SWING;
+      if (!wide) drag.shakes = 0;
+      else if (drag.shakes && now - drag.turnedAt <= SHAKE_GAP_MS) drag.shakes += 1;
+      else drag.shakes = 1;
+      drag.turnedAt = now;
+      drag.swingFrom = drag.edge;
+      drag.side = -drag.side;
+      drag.edge = x;
+      if (drag.shakes >= SHAKE_TURNS) drag.dizzy = true;
+    }
+  }
+
   function onPull(event) {
     if (!drag || event.pointerId !== drag.id) return;
     var dx = event.clientX - drag.x;
@@ -1593,6 +1755,7 @@
     pull.x = clamp(home.x + drag.baseX + dx, 40, viewW - 40) - home.x;
     pull.y = clamp(home.y + drag.baseY + dy, 48, viewH - 48) - home.y;
     trackSpin(event.clientX, event.clientY);
+    trackShake(event.clientX);
     if (reduce) draw(0);
   }
 
@@ -1662,7 +1825,9 @@
   speechClose.addEventListener("click", function () {
     closed = true;
     closedPos = scrollPos();
+    endGreeting();
     speech.hidden = true;
+    redraw();
   });
 
   [[speechPrev, -1], [speechNext, 1], [tourPrev, -1], [tourNext, 1]].forEach(function (pair) {
@@ -1696,7 +1861,7 @@
       var section = card.closest(".stop");
       if (section && stops[stopIndex] === section && !traveling && !tourOn) {
         beatLine = text;
-        lineIndex = 0;
+        endGreeting();
         closed = false;
         renderSpeech();
       }
@@ -1715,31 +1880,6 @@
       stitchPull.setAttribute("aria-valuetext", stitchPull.value === "100" ? "Full line" : "Stitch " + stitchPull.value);
     });
   }
-
-  Array.prototype.forEach.call(document.querySelectorAll("#awards .slip-toggle"), function (button) {
-    button.addEventListener("click", function () {
-      if (reduce || plain) return;
-      var slip = button.closest(".slip");
-      var folded = !slip.classList.contains("is-folded");
-      slip.classList.toggle("is-folded", folded);
-      button.setAttribute("aria-expanded", folded ? "false" : "true");
-      if (!folded) {
-        var item = itemIndexOf(awards) + slips.indexOf(slip);
-        if (!tourOn) {
-          navIndex = item;
-          awardWalking = true;
-          awardStep = slips.indexOf(slip);
-          clearAwardTimer();
-        }
-        hopUntil = performance.now() + 640;
-        beatLine = "";
-        lineIndex = 0;
-        closed = false;
-        ding();
-      }
-      renderSpeech();
-    });
-  });
 
   Array.prototype.forEach.call(document.querySelectorAll(".media-frame"), fillMedia);
 
@@ -1799,8 +1939,7 @@
   if (reduceQuery.addEventListener) {
     reduceQuery.addEventListener("change", function () {
       reduce = reduceQuery.matches;
-      if (reduce || plain) setNotesOpen(true);
-      else setNotesOpen(false);
+      glide = null;
       stopLoop();
       start();
     });
@@ -1812,7 +1951,6 @@
     }).catch(function () {});
   }
 
-  if (!reduce) setNotesOpen(false);
   resize();
   syncStitch();
   renderSpeech();
