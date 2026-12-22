@@ -115,6 +115,11 @@
   var tourPlayer = null;
   var beepPlayer = null;
   var lastLandedProject = "";
+  var browseProject = -1;
+  var tourAdvanceTimer = 0;
+  var tourClipPending = false;
+  var tourClipStarted = false;
+  var lastFollowControl = followBtn;
 
   function clamp(n, a, b) {
     return Math.max(a, Math.min(b, n));
@@ -142,8 +147,8 @@
   function fillMedia(frame) {
     var src = (frame.getAttribute("data-media") || "").trim();
     var kind = mediaKind(src);
-    var title = frame.closest(".project-wrap");
-    var name = title && title.id ? title.id : "project";
+    var card = frame.parentElement ? frame.parentElement.querySelector(".card") : null;
+    var name = (card && card.getAttribute("data-project")) || (frame.closest(".project-wrap") && frame.closest(".project-wrap").id) || "project";
     if (!kind) return;
     frame.innerHTML = "";
     if (kind === "video") {
@@ -183,6 +188,31 @@
     return projects.indexOf(stop);
   }
 
+  function visibleProjectIndex() {
+    var root = pageScroller();
+    var viewTop = root ? root.getBoundingClientRect().top : 0;
+    var viewBottom = root ? root.getBoundingClientRect().bottom : viewH;
+    var best = -1;
+    var bestVisible = 0;
+    var n;
+    for (n = 0; n < projects.length; n += 1) {
+      var card = projects[n].querySelector(".card") || projects[n];
+      var rect = card.getBoundingClientRect();
+      var visible = Math.max(0, Math.min(rect.bottom, viewBottom) - Math.max(rect.top, viewTop));
+      if (visible > bestVisible + 8) {
+        bestVisible = visible;
+        best = n;
+      }
+    }
+    return best;
+  }
+
+  function nextProjectAfterBrowse() {
+    var current = visibleProjectIndex();
+    if (current < 0) return projects[0] || null;
+    return projects[current + 1] || null;
+  }
+
   function nextProjectAfter(index) {
     var current = projectIndexFromStop(index);
     if (current < 0) {
@@ -196,11 +226,12 @@
   }
 
   function linesFor(index) {
-    var stop = stops[index];
-    if (tourOn && stop && stop.classList.contains("project-wrap")) {
-      var tour = stop.getAttribute("data-tour");
-      if (tour) return [tour];
+    if (tourOn && projects[tourIndex]) {
+      var tourLine = projects[tourIndex].getAttribute("data-tour");
+      if (tourLine) return [tourLine];
     }
+    var stop = stops[index];
+    if (!stop) return OPENING;
     if (stop && stop.id === "awards") {
       var openSlip = document.querySelector("#awards .slip:not(.is-folded)");
       if (openSlip && openSlip.getAttribute("data-line")) return [openSlip.getAttribute("data-line")];
@@ -267,12 +298,17 @@
       return;
     }
     var index = traveling ? heading : stopIndex;
-    var pack = beatLine && !traveling && !tourOn ? [beatLine] : linesFor(index);
+    var pack = tourOn ? linesFor(index) : (beatLine && !traveling ? [beatLine] : linesFor(index));
     var nextText = pack[lineIndex % pack.length];
     if (speechText.textContent !== nextText) speechText.textContent = nextText;
     if (speech.hidden) speech.hidden = false;
-    var nextStop = nextProjectAfter(stopIndex);
-    var showNext = !tourOn && !!nextStop;
+    browseProject = visibleProjectIndex();
+    var nextStop = nextProjectAfterBrowse();
+    var lastCard = projects.length ? projects[projects.length - 1].querySelector(".card") : null;
+    var root = pageScroller();
+    var viewTop = root ? root.getBoundingClientRect().top : 0;
+    var pastLast = lastCard && lastCard.getBoundingClientRect().bottom < viewTop + 48;
+    var showNext = !tourOn && !!nextStop && browseProject < projects.length - 1 && !pastLast;
     if (speechNext.hidden === showNext) speechNext.hidden = !showNext;
     var farewell = !traveling && stops[stopIndex] && stops[stopIndex].id === "contact";
     if (document.body.classList.contains("is-farewell") !== farewell) {
@@ -414,16 +450,54 @@
 
   function placeSpeech(p) {
     if (speech.hidden) return;
-    speech.style.width = viewW <= 900 ? "" : (tourOn ? "22rem" : "16rem");
-    var bubbleW = speech.offsetWidth || 240;
-    var bubbleH = speech.offsetHeight || 110;
     if (viewW <= 900) {
+      speech.style.width = "";
       speech.style.left = "";
       speech.style.top = "";
+      speech.style.maxHeight = "";
+      speech.style.overflow = "";
       speech.classList.remove("tail-left");
       speech.classList.remove("tail-right");
       return;
     }
+    var minTop = document.querySelector(".hud").getBoundingClientRect().bottom + 8;
+    if (tourOn && tourBar && !tourBar.hidden) {
+      minTop = Math.max(minTop, tourBar.getBoundingClientRect().bottom + 8);
+    }
+    var tourReserve = 8;
+    if (tourOn && projects[tourIndex]) {
+      var tourProject = projects[tourIndex];
+      var tourCard = tourProject.querySelector(".card");
+      var tourMedia = tourProject.querySelector(".media-frame");
+      if (tourCard && tourMedia) {
+        var cardBox = tourCard.getBoundingClientRect();
+        var mediaBox = tourMedia.getBoundingClientRect();
+        var flipped = tourProject.classList.contains("is-flip");
+        var gapLeft = flipped ? mediaBox.right : cardBox.right;
+        var gapRight = flipped ? cardBox.left : mediaBox.left;
+        var gap = gapRight - gapLeft;
+        if (gap >= 132) {
+          speech.style.width = Math.round(Math.max(120, Math.min(gap - 12, 280))) + "px";
+          speech.style.maxHeight = Math.max(96, viewH - minTop - tourReserve) + "px";
+          speech.style.overflow = "auto";
+          var tourW = speech.offsetWidth || 160;
+          var tourH = speech.offsetHeight || 110;
+          var tourMaxTop = Math.max(minTop, viewH - tourH - tourReserve);
+          var tourTop = clamp(Math.max(minTop, Math.min(cardBox.top, mediaBox.top)), minTop, tourMaxTop);
+          var tourLeft = clamp(gapLeft + (gap - tourW) / 2, 8, Math.max(8, viewW - tourW - 8));
+          speech.style.left = Math.round(tourLeft) + "px";
+          speech.style.top = Math.round(tourTop) + "px";
+          speech.classList.remove("tail-left");
+          speech.classList.remove("tail-right");
+          return;
+        }
+      }
+    }
+    speech.style.maxHeight = "";
+    speech.style.overflow = "";
+    speech.style.width = tourOn ? "22rem" : "16rem";
+    var bubbleW = speech.offsetWidth || 240;
+    var bubbleH = speech.offsetHeight || 110;
     var blocks = Array.prototype.slice.call(document.querySelectorAll(".copy, .card, .media-frame")).map(function (el) {
       return el.getBoundingClientRect();
     });
@@ -435,8 +509,7 @@
       width: 80,
       height: 84
     });
-    var minTop = document.querySelector(".hud").getBoundingClientRect().bottom + 8;
-    var maxTop = Math.max(minTop, viewH - bubbleH - 8);
+    var maxTop = Math.max(minTop, viewH - bubbleH - tourReserve);
     var spots = [
       { left: 8, top: minTop },
       { left: viewW - bubbleW - 8, top: minTop },
@@ -538,7 +611,7 @@
       } else if (!locked) {
         t = segmentProgress(points[s], points[s + 1], last);
       }
-      drawSilk(points[s], points[s + 1], t, sagAmt);
+      if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
       if (locked) continue;
       if (t < 0.995) {
         ride = silkPoint(t, points[s], points[s + 1], sagAmt);
@@ -595,14 +668,55 @@
     }
     if (mood === "settle") drawNest(ride.x, ride.y);
 
+    clampRideToGap(ride);
     drawCreature(ride.x, ride.y, reduce ? 1 : clock / 320, moving, mood);
     setStop(arrived, false);
     renderSpeech();
 
     var hit = 128;
     mascot.style.transform = "translate(" + Math.round(ride.x - hit / 2) + "px," + Math.round(ride.y - hit / 2 - 10) + "px)";
+    syncMascotHit();
     syncStitch();
     placeSpeech(ride);
+  }
+
+  function clampRideToGap(ride) {
+    if (viewW <= 900 || !ride) return;
+    var best = null;
+    var bestDist = Infinity;
+    var n;
+    for (n = 0; n < projects.length; n += 1) {
+      var perch = projects[n].querySelector(".perch");
+      if (!perch) continue;
+      var rect = perch.getBoundingClientRect();
+      var dist = Math.abs(rect.top + rect.height * 0.5 - ride.y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = projects[n];
+      }
+    }
+    if (!best || bestDist > 220) return;
+    var card = best.querySelector(".card").getBoundingClientRect();
+    var media = best.querySelector(".media-frame").getBoundingClientRect();
+    var left = best.classList.contains("is-flip") ? media.right : card.right;
+    var right = best.classList.contains("is-flip") ? card.left : media.left;
+    if (right - left < 56) return;
+    ride.x = clamp(ride.x, left + 28, right - 28);
+  }
+
+  function syncMascotHit() {
+    if (!mascot) return;
+    if (viewW <= 900) {
+      mascot.style.pointerEvents = "none";
+      return;
+    }
+    var box = mascot.getBoundingClientRect();
+    var blocked = Array.prototype.some.call(document.querySelectorAll("a, button, input, label, summary"), function (el) {
+      if (el === mascot || el.closest("#speech") || el.closest(".tour-bar") || el.closest(".hud")) return false;
+      var rect = el.getBoundingClientRect();
+      return rect.width > 0 && overlapArea(box, rect) > 0;
+    });
+    mascot.style.pointerEvents = blocked ? "none" : "auto";
   }
 
   function frame(now) {
@@ -684,6 +798,36 @@
     }
   }
 
+  function clearTourAdvance() {
+    if (tourAdvanceTimer) {
+      window.clearTimeout(tourAdvanceTimer);
+      tourAdvanceTimer = 0;
+    }
+  }
+
+  function unlockTourAudio() {
+    if (!tourPlayer) tourPlayer = new Audio();
+    try {
+      tourPlayer.muted = true;
+      if (!tourPlayer.getAttribute("src")) {
+        tourPlayer.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+      }
+      var primed = tourPlayer.play();
+      if (primed && primed.then) {
+        primed.then(function () {
+          if ((tourPlayer.src || "").indexOf("data:audio/wav") !== -1) tourPlayer.pause();
+          tourPlayer.muted = false;
+        }).catch(function () {
+          tourPlayer.muted = false;
+        });
+      } else {
+        tourPlayer.muted = false;
+      }
+    } catch (err) {
+      tourPlayer.muted = false;
+    }
+  }
+
   function scrollToEl(el) {
     if (!el) return;
     ignoreScrollUntil = performance.now() + (reduce ? 120 : 1600);
@@ -693,7 +837,13 @@
       root.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
       return;
     }
-    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    var hud = document.querySelector(".hud");
+    var offset = hud ? hud.getBoundingClientRect().height + 6 : 8;
+    if (tourOn && tourBar && !tourBar.hidden) {
+      offset += tourBar.getBoundingClientRect().height + 4;
+    }
+    var top = el.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
   }
 
   function updateTourUi() {
@@ -702,7 +852,8 @@
     document.body.classList.toggle("is-tour", tourOn);
     if (!tourOn) return;
     var project = projects[tourIndex];
-    var label = project ? project.id : "projects";
+    var card = project ? project.querySelector(".card") : null;
+    var label = (card && card.getAttribute("data-project")) || (project && project.id) || "project";
     tourStatus.textContent = tourPaused ? "Paused at " + label : "Following the thread: " + label;
     tourPause.textContent = tourPaused ? "Resume" : "Pause";
     tourPause.setAttribute("aria-pressed", tourPaused ? "true" : "false");
@@ -726,14 +877,18 @@
   }
 
   function playTourClip(project) {
+    clearTourTimer();
     stopTourAudio();
     var text = project.getAttribute("data-tour") || project.getAttribute("data-land") || "";
     closed = false;
     lineIndex = 0;
     beatLine = "";
+    tourClipPending = false;
+    tourClipStarted = true;
     renderSpeech();
     if (soundOn && project.getAttribute("data-audio")) {
       if (!tourPlayer) tourPlayer = new Audio();
+      tourPlayer.muted = false;
       tourPlayer.src = audioPath(project.getAttribute("data-audio"));
       tourPlayer.onended = function () {
         if (tourOn && !tourPaused) finishTourWait();
@@ -753,10 +908,14 @@
     if (!tourOn) return;
     tourIndex = clamp(index, 0, projects.length - 1);
     var project = projects[tourIndex];
+    tourClipPending = true;
+    tourClipStarted = false;
     updateTourUi();
-    setTourLive((project.getAttribute("data-tour") || project.id) + "");
+    renderSpeech();
     scrollToEl(project);
-    window.setTimeout(function () {
+    clearTourAdvance();
+    tourAdvanceTimer = window.setTimeout(function () {
+      tourAdvanceTimer = 0;
       if (!tourOn || tourPaused) return;
       playTourClip(project);
     }, reduce ? 40 : 700);
@@ -769,6 +928,7 @@
       tourWaitLeft = Math.max(0, tourWaitLeft - (performance.now() - tourWaitStarted));
     }
     clearTourTimer();
+    clearTourAdvance();
     if (tourPlayer && !tourPlayer.paused) tourPlayer.pause();
     updateTourUi();
     if (fromUser) setTourLive("Tour paused because the page was scrolled.");
@@ -781,6 +941,10 @@
     updateTourUi();
     setTourLive("Tour resumed.");
     var project = projects[tourIndex];
+    if (!tourClipStarted || tourClipPending) {
+      playTourClip(project);
+      return;
+    }
     if (soundOn && tourPlayer && tourPlayer.src && !tourPlayer.ended) {
       var play = tourPlayer.play();
       if (play && play.catch) play.catch(function () { armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour"))); });
@@ -789,19 +953,25 @@
     armTourWait(tourWaitLeft || readingMs(project.getAttribute("data-tour")));
   }
 
-  function startTour() {
+  function startTour(fromControl) {
     if (plain) setPlain(false);
+    lastFollowControl = fromControl || followBtn;
     tourOn = true;
     tourPaused = false;
     closed = false;
+    if (soundOn) unlockTourAudio();
     updateTourUi();
     goTour(0);
+    if (tourPause) tourPause.focus();
   }
 
   function stopTour() {
     tourOn = false;
     tourPaused = false;
+    tourClipPending = false;
+    tourClipStarted = false;
     clearTourTimer();
+    clearTourAdvance();
     stopTourAudio();
     updateTourUi();
     renderSpeech();
@@ -837,8 +1007,12 @@
     soundBtn.setAttribute("aria-pressed", String(soundOn));
     soundBtn.textContent = soundOn ? "Sound on" : "Sound off";
     if (soundOn) {
+      unlockTourAudio();
       playBeep();
-      if (tourOn && !tourPaused) playTourClip(projects[tourIndex]);
+      if (tourOn && !tourPaused) {
+        if (!tourClipStarted || tourClipPending) playTourClip(projects[tourIndex]);
+        else playTourClip(projects[tourIndex]);
+      }
     } else {
       stopTourAudio();
       if (tourOn && !tourPaused) armTourWait(readingMs(projects[tourIndex].getAttribute("data-tour")));
@@ -851,14 +1025,14 @@
 
   if (followBtn) {
     followBtn.addEventListener("click", function () {
-      startTour();
+      startTour(followBtn);
     });
   }
 
   if (followLink) {
     followLink.addEventListener("click", function (event) {
       event.preventDefault();
-      startTour();
+      startTour(followLink);
     });
   }
 
@@ -883,7 +1057,7 @@
   });
 
   speechNext.addEventListener("click", function () {
-    var next = nextProjectAfter(stopIndex);
+    var next = nextProjectAfterBrowse();
     if (!next) return;
     closed = false;
     scrollToEl(next);
@@ -897,6 +1071,7 @@
   tourStop.addEventListener("click", function () {
     stopTour();
     setTourLive("Tour stopped.");
+    if (lastFollowControl && lastFollowControl.focus) lastFollowControl.focus();
   });
 
   Array.prototype.forEach.call(document.querySelectorAll(".beats"), function (input) {
@@ -964,19 +1139,20 @@
 
   window.addEventListener("scroll", function () {
     if (reduce && !plain) draw(0);
-    onUserScrollIntent(true);
   }, { passive: true });
 
   if (mainEl) {
     mainEl.addEventListener("scroll", function () {
       if (reduce && !plain) draw(0);
-      onUserScrollIntent(true);
     }, { passive: true });
   }
 
   window.addEventListener("wheel", function () { onUserScrollIntent(false); }, { passive: true });
   window.addEventListener("touchmove", function () { onUserScrollIntent(false); }, { passive: true });
   window.addEventListener("keydown", function (event) {
+    var target = event.target;
+    var tag = target && target.tagName;
+    if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "A" || (target && target.isContentEditable)) return;
     if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].indexOf(event.key) !== -1) {
       onUserScrollIntent(false);
     }
