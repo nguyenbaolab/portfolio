@@ -601,8 +601,8 @@
   }
 
   function drawLedge(x, y, wide) {
-    var half = wide ? 78 : 48;
-    var deep = wide ? 70 : 56;
+    var half = wide ? 54 : 48;
+    var deep = wide ? 50 : 56;
     ctx.fillStyle = "#3c463a";
     ctx.fillRect(Math.round(x - half), Math.round(y + 34), half * 2, 6);
     ctx.fillStyle = "#262e26";
