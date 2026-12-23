@@ -66,7 +66,7 @@ a:hover {
 
 .skip {
   position: absolute;
-  left: 0.75rem;
+  left: calc(0.75rem + env(safe-area-inset-left, 0px));
   top: -4rem;
   z-index: 8;
   background: var(--amber);
@@ -90,6 +90,8 @@ a:hover {
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding: 0.55rem 1.25rem;
+  padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1.25rem + env(safe-area-inset-right, 0px));
   background: rgba(16, 20, 16, 0.94);
   border-bottom: 1px solid var(--line);
 }
@@ -187,8 +189,8 @@ main,
 .awards-wrap,
 .contact-wrap,
 .site-footer {
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
+  padding-left: calc(1.25rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1.25rem + env(safe-area-inset-right, 0px));
 }
 
 .opening {
@@ -500,6 +502,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
     transform: none;
     width: auto;
     margin: 0.3rem 0.75rem 0.45rem;
+    margin-left: calc(0.75rem + env(safe-area-inset-left, 0px));
+    margin-right: calc(0.75rem + env(safe-area-inset-right, 0px));
   }
 
   html.js body.is-tour:not(.plain) {
@@ -512,6 +516,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
 
   html.js body.is-tour:not(.plain) .hud {
     padding: 0.28rem 0.7rem;
+    padding-left: calc(0.7rem + env(safe-area-inset-left, 0px));
+    padding-right: calc(0.7rem + env(safe-area-inset-right, 0px));
     gap: 0.28rem 0.45rem;
   }
 
@@ -531,6 +537,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
 
   html.js body.is-tour:not(.plain) .tour-bar {
     margin: 0.16rem 0.7rem 0.28rem;
+    margin-left: calc(0.7rem + env(safe-area-inset-left, 0px));
+    margin-right: calc(0.7rem + env(safe-area-inset-right, 0px));
     padding: 0.32rem 0.5rem;
     gap: 0.3rem 0.5rem;
   }
@@ -920,7 +928,7 @@ body.is-tour:not(.plain) {
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem 0.85rem;
-  width: min(28rem, calc(100% - 1.25rem));
+  width: min(28rem, calc(100% - 1.25rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   padding: 0.65rem 0.75rem;
   background: #1a221c;
   border: 1px solid var(--silk);
@@ -1003,8 +1011,8 @@ body.is-tour:not(.plain) .speech-actions {
   .awards-wrap,
   .contact-wrap,
   .site-footer {
-    padding-left: 7vw;
-    padding-right: 7vw;
+    padding-left: calc(7vw + env(safe-area-inset-left, 0px));
+    padding-right: calc(7vw + env(safe-area-inset-right, 0px));
   }
 }
 
@@ -1126,10 +1134,13 @@ body.is-tour:not(.plain) .speech-actions {
 @media (max-width: 700px) {
   .hud {
     position: relative;
+    z-index: 9;
     flex-wrap: nowrap;
     gap: 0.35rem 0.45rem;
     padding: 0.35rem 0.7rem;
     padding-top: calc(0.35rem + env(safe-area-inset-top, 0px));
+    padding-left: calc(0.7rem + env(safe-area-inset-left, 0px));
+    padding-right: calc(0.7rem + env(safe-area-inset-right, 0px));
   }
 
   .brand {
@@ -1152,7 +1163,7 @@ body.is-tour:not(.plain) .speech-actions {
     display: none;
     position: absolute;
     top: calc(100% + 0.2rem);
-    right: 0.7rem;
+    right: calc(0.7rem + env(safe-area-inset-right, 0px));
     z-index: 9;
     flex-direction: column;
     align-items: stretch;
@@ -1265,6 +1276,8 @@ body.is-tour:not(.plain) .speech-actions {
 @media (max-width: 900px) and (max-height: 430px) {
   html.js body:not(.plain) .hud {
     padding: 0.22rem 0.65rem;
+    padding-left: calc(0.65rem + env(safe-area-inset-left, 0px));
+    padding-right: calc(0.65rem + env(safe-area-inset-right, 0px));
   }
 
   html.js body.is-tour:not(.plain) .tour-bar p {

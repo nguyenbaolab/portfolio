@@ -1204,7 +1204,7 @@
 
     var hit = phoneLane() ? 64 : 128;
     var hitX = at.x - hit / 2;
-    var hitY = at.y - hit / 2;
+    var hitY = at.y - hit / 2 - (phoneLane() ? 0 : 10);
     if (phoneLane() && laneEl) {
       var laneBox = laneEl.getBoundingClientRect();
       hitX = clamp(hitX, 0, Math.max(0, viewW - hit));
@@ -1758,7 +1758,7 @@
     });
   }
 
-  document.addEventListener("click", function (event) {
+  document.addEventListener("pointerdown", function (event) {
     if (!document.body.classList.contains("menu-open")) return;
     if (event.target.closest && event.target.closest(".hud")) return;
     setMenu(false);
@@ -1767,7 +1767,9 @@
   [soundBtn, plainBtn, followBtn].forEach(function (button) {
     if (!button) return;
     button.addEventListener("click", function () {
+      var restoreMenuFocus = phoneLane() && (button === soundBtn || button === plainBtn);
       setMenu(false);
+      if (restoreMenuFocus && menuBtn) menuBtn.focus({ preventScroll: true });
     });
   });
 
@@ -1994,7 +1996,8 @@
   tourStop.addEventListener("click", function () {
     stopTour(tourUserScrolled);
     setTourLive("Tour stopped.");
-    if (lastFollowControl && lastFollowControl.focus) lastFollowControl.focus({ preventScroll: true });
+    if (phoneLane() && menuBtn) menuBtn.focus({ preventScroll: true });
+    else if (lastFollowControl && lastFollowControl.focus) lastFollowControl.focus({ preventScroll: true });
   });
 
   Array.prototype.forEach.call(document.querySelectorAll(".beats"), function (input) {
