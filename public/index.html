@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Viet Bao Nguyen</title>
 <meta name="description" content="Viet Bao Nguyen, a developer in Finland who builds applications and AI agent systems.">
 <meta name="theme-color" content="#101410">
@@ -18,7 +18,8 @@
     <button type="button" id="hud-prev" class="text-btn arrow-btn" aria-label="Previous" title="Previous">&#8592;</button>
     <button type="button" id="hud-next" class="text-btn arrow-btn" aria-label="Next" title="Next">&#8594;</button>
   </div>
-  <div class="hud-actions">
+  <button type="button" id="menu" class="text-btn menu-btn" aria-expanded="false" aria-controls="hud-actions" aria-label="Menu">&#9776;</button>
+  <div class="hud-actions" id="hud-actions">
     <button type="button" id="sound" class="text-btn" aria-pressed="false">Sound off</button>
     <button type="button" id="plain" class="text-btn" aria-pressed="false">Plain reading</button>
     <button type="button" id="follow" class="text-btn">Follow the thread</button>
@@ -234,6 +235,7 @@
     <div class="perch perch-last" data-stop="contact" aria-hidden="true"></div>
   </section>
 </main>
+<div id="lane" class="lane" aria-hidden="true"></div>
 <footer class="site-footer">
   <p>Viet Bao Nguyen, Finland</p>
 </footer>

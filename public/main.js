@@ -12,6 +12,8 @@
   var tourPrev = document.getElementById("tour-prev");
   var tourNext = document.getElementById("tour-next");
   var hud = document.querySelector(".hud");
+  var menuBtn = document.getElementById("menu");
+  var laneEl = document.getElementById("lane");
   var stageTop = document.getElementById("stage-top");
   var topCtx = stageTop.getContext("2d");
   var awards = document.getElementById("awards");
@@ -52,6 +54,40 @@
   function pageScroller() {
     if (!plain && window.innerWidth <= 900) return mainEl;
     return null;
+  }
+
+  // Phone layout: creature walks a bottom lane. Wider screens keep the ledges.
+  var LANE_MAX = 700;
+
+  function phoneLane() {
+    return window.innerWidth <= LANE_MAX;
+  }
+
+  function setMenu(open) {
+    if (!menuBtn) return;
+    var on = !!open && phoneLane();
+    document.body.classList.toggle("menu-open", on);
+    menuBtn.setAttribute("aria-expanded", on ? "true" : "false");
+  }
+
+  function stopDoc(section) {
+    var r = section.getBoundingClientRect();
+    var root = pageScroller();
+    var base = root ? (r.top - root.getBoundingClientRect().top + root.scrollTop) : (r.top + window.scrollY);
+    return base + Math.min(Math.max(r.height * 0.28, 40), 140);
+  }
+
+  function lanePoints() {
+    var box = laneEl ? laneEl.getBoundingClientRect() : null;
+    var top = box && box.height ? box.top : viewH - 70;
+    var height = box && box.height ? box.height : 70;
+    var y = top + Math.min(32, height * 0.42);
+    var pad = Math.max(26, viewW * 0.08);
+    var n = stops.length;
+    return stops.map(function (section, index) {
+      var x = n === 1 ? viewW / 2 : pad + ((viewW - pad * 2) * index) / (n - 1);
+      return { x: x, y: y, doc: stopDoc(section) };
+    });
   }
 
   function scrollPos() {
@@ -275,7 +311,8 @@
     if (!card) return (section.querySelector(".copy") || section).getBoundingClientRect();
     var a = card.getBoundingClientRect();
     var media = section.querySelector(".media-frame");
-    var b = media ? media.getBoundingClientRect() : a;
+    if (!media || !media.getClientRects().length) return { top: a.top, bottom: a.bottom };
+    var b = media.getBoundingClientRect();
     return { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
   }
 
@@ -513,7 +550,7 @@
   }
 
   function silkPoint(u, a, b, sagAmt) {
-    var sag = reduce ? 0 : Math.sin(u * Math.PI) * (sagAmt || 64);
+    var sag = reduce ? 0 : Math.sin(u * Math.PI) * (sagAmt == null ? 64 : sagAmt);
     return {
       x: a.x + (b.x - a.x) * u,
       y: a.y + (b.y - a.y) * u + sag
@@ -840,8 +877,36 @@
 
   // Try right, left, above and below the creature. Keep the one that covers the
   // least, above all not the creature or the thing it is pointing at.
+  function placePhoneSpeech(at) {
+    var root = hostSpeech();
+    var view = viewBounds();
+    var width = Math.round(Math.min(viewW - 16, speechText.textContent.length > 90 ? 296 : 264));
+    var room = Math.max(96, Math.round(view.bottom - view.top - 12));
+    var height = bubbleSize(width, room);
+    var left = clamp(at.x - width / 2, 8, Math.max(8, viewW - width - 8));
+    var top = Math.max(view.top + 6, view.bottom - height - 8);
+    var x = left;
+    var y = top;
+    if (root) {
+      var frame = root.getBoundingClientRect();
+      x += root.scrollLeft - frame.left;
+      y += root.scrollTop - frame.top;
+    }
+    speech.style.width = width + "px";
+    speech.style.maxHeight = room + "px";
+    speech.style.left = Math.round(x) + "px";
+    speech.style.top = Math.round(y) + "px";
+    speech.style.setProperty("--tail", Math.round(clamp(at.x - left - 4, 8, width - 16)) + "px");
+    speech.setAttribute("data-side", "above");
+    bubbleSide = "phone";
+  }
+
   function placeSpeech(at) {
     if (speech.hidden) return;
+    if (phoneLane()) {
+      placePhoneSpeech(at);
+      return;
+    }
     var root = hostSpeech();
     var line = spokenLine();
     var view = viewBounds();
@@ -940,7 +1005,7 @@
   function draw(now) {
     if (plain) return;
     resize();
-    var points = perches.map(anchor);
+    var points = phoneLane() ? lanePoints() : perches.map(anchor);
     var ride = points[0];
     var moving = false;
     var arrived = 0;
@@ -972,14 +1037,21 @@
       dock = -1;
       swingFromHere();
     }
-    for (s = 0; s < points.length; s += 1) {
-      drawLedge(points[s].x, points[s].y, perches[s].classList.contains("perch-last"));
+    if (phoneLane()) {
+      for (s = 0; s < points.length; s += 1) {
+        ctx.fillStyle = s === points.length - 1 ? "#6e8f62" : "#8ea584";
+        ctx.fillRect(Math.round(points[s].x - 2), Math.round(points[s].y - 2), 4, 4);
+      }
+    } else {
+      for (s = 0; s < points.length; s += 1) {
+        drawLedge(points[s].x, points[s].y, perches[s].classList.contains("perch-last"));
+      }
     }
 
     for (s = 0; s < points.length - 1; s += 1) {
       var last = s === points.length - 2;
       var t = 0;
-      var sagAmt = last && viewW <= 900 ? 18 : SAG[s] || 48;
+      var sagAmt = phoneLane() ? 0 : (last && viewW <= 900 ? 18 : SAG[s] || 48);
       if (dock >= 0) {
         t = s < dock ? 1 : 0;
       } else if (reduce) {
@@ -987,7 +1059,8 @@
       } else if (!locked) {
         t = segmentProgress(points[s], points[s + 1], last);
       }
-      if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
+      if (phoneLane()) drawSilk(points[s], points[s + 1], 1, 0);
+      else if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
       else drawSilk({ x: 12, y: points[s].y }, { x: 12, y: points[s + 1].y }, t, 0);
       if (locked || dock >= 0) continue;
       if (t < 0.995) {
@@ -995,7 +1068,7 @@
         activeT = t;
         arrived = t >= 0.62 ? s + 1 : s;
         moving = !reduce && t > 0.04 && t < 0.96;
-        if (moving) ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * 12;
+        if (moving) ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * (phoneLane() ? 4 : 12);
         locked = true;
       } else {
         ride = points[s + 1];
@@ -1004,7 +1077,13 @@
       }
     }
 
-    if (reduce) {
+    if (phoneLane()) {
+      arrived = Math.max(0, stops.indexOf(reachedSection()));
+      if (reduce) {
+        ride = points[arrived] || points[0];
+        moving = false;
+      }
+    } else if (reduce) {
       arrived = 0;
       for (s = 0; s < points.length; s += 1) {
         if (points[s].doc < scrollPos() + viewH * 0.62) arrived = s;
@@ -1040,6 +1119,7 @@
       ride = { x: ride.x, y: ride.y };
       clampRideToGap(ride);
     }
+    if (phoneLane() && points[0]) ride.y = points[0].y;
     if (glide) {
       var u = (time - glide.start) / GLIDE_MS;
       if (u >= 1) {
@@ -1090,7 +1170,7 @@
     else lift += ((line ? 1 : 0) - lift) * 0.16;
     if (lift < 0.01) lift = 0;
     var raised = 0;
-    if (lift) {
+    if (lift && !phoneLane()) {
       var view = viewBounds();
       var seenY = clamp(at.y, view.top + 50, Math.max(view.top + 50, view.bottom - 54));
       var off = seenY - at.y;
@@ -1112,11 +1192,25 @@
     var stageCtx = ctx;
     if (onTop) ctx = topCtx;
     if (pulled || lifted) drawRope(ride, at);
+    if (phoneLane()) {
+      ctx.save();
+      ctx.translate(at.x, at.y);
+      ctx.scale(0.6, 0.6);
+      ctx.translate(-at.x, -at.y);
+    }
     drawCreature(at.x, at.y, phase, pulled ? !reduce : moving, pulled ? "hurry" : mood, dizzy, tilt, aim);
+    if (phoneLane()) ctx.restore();
     ctx = stageCtx;
 
-    var hit = 128;
-    mascot.style.transform = "translate(" + Math.round(at.x - hit / 2) + "px," + Math.round(at.y - hit / 2 - 10) + "px)";
+    var hit = phoneLane() ? 64 : 128;
+    var hitX = at.x - hit / 2;
+    var hitY = at.y - hit / 2;
+    if (phoneLane() && laneEl) {
+      var laneBox = laneEl.getBoundingClientRect();
+      hitX = clamp(hitX, 0, Math.max(0, viewW - hit));
+      hitY = clamp(hitY, laneBox.top, Math.max(laneBox.top, laneBox.bottom - hit));
+    }
+    mascot.style.transform = "translate(" + Math.round(hitX) + "px," + Math.round(hitY) + "px)";
     syncMascotHit(lifted);
     syncStitch();
   }
@@ -1166,6 +1260,12 @@
   function syncMascotHit(over) {
     if (!mascot) return;
     var root = pageScroller();
+    if (phoneLane()) {
+      mascot.style.pointerEvents = "auto";
+      mascotShield.style.width = "0px";
+      mascotShield.style.height = "0px";
+      return;
+    }
     if (root) {
       mascot.style.pointerEvents = "none";
       placeShield(root);
@@ -1624,6 +1724,7 @@
       showTopLayer(false);
       document.body.classList.remove("is-dragging");
       speech.hidden = true;
+      setMenu(false);
       if (studyLine) studyLine.style.setProperty("--stitch", "100%");
     } else {
       renderSpeech();
@@ -1650,6 +1751,25 @@
     if (tourSettleTimer) window.clearTimeout(tourSettleTimer);
     tourSettleTimer = window.setTimeout(onScrollSettled, SETTLE_MS);
   }
+
+  if (menuBtn) {
+    menuBtn.addEventListener("click", function () {
+      setMenu(menuBtn.getAttribute("aria-expanded") !== "true");
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!document.body.classList.contains("menu-open")) return;
+    if (event.target.closest && event.target.closest(".hud")) return;
+    setMenu(false);
+  });
+
+  [soundBtn, plainBtn, followBtn].forEach(function (button) {
+    if (!button) return;
+    button.addEventListener("click", function () {
+      setMenu(false);
+    });
+  });
 
   soundBtn.addEventListener("click", function () {
     soundOn = !soundOn;
@@ -1923,6 +2043,7 @@
       heldWidth = window.innerWidth;
       awards.style.minHeight = "";
     }
+    if (!phoneLane()) setMenu(false);
     bubbleSizes = {};
     resize();
     if (!plain) draw(performance.now());
@@ -1953,6 +2074,11 @@
     onUserScrollIntent(false);
   }, { passive: true });
   window.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
+      setMenu(false);
+      if (menuBtn) menuBtn.focus({ preventScroll: true });
+      return;
+    }
     if (event.key === "Tab") {
       ignoreTabScrollUntil = performance.now() + 400;
       return;

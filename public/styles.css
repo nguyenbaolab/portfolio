@@ -145,6 +145,14 @@ html.js .hud-actions {
   cursor: default;
 }
 
+.menu-btn {
+  display: none;
+}
+
+.lane {
+  display: none;
+}
+
 .hud-steps {
   display: none;
   gap: 0.45rem;
@@ -1114,6 +1122,146 @@ body.is-tour:not(.plain) .speech-actions {
   }
 }
 
+/* Phone layout: one header row, stacked copy, and a bottom lane for the creature. */
+@media (max-width: 700px) {
+  .hud {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 0.35rem 0.45rem;
+    padding: 0.35rem 0.7rem;
+    padding-top: calc(0.35rem + env(safe-area-inset-top, 0px));
+  }
+
+  .brand {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+
+  html.js .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    margin-left: 0.15rem;
+  }
+
+  html.js .hud-actions {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.2rem);
+    right: 0.7rem;
+    z-index: 9;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 12.5rem;
+    padding: 0.4rem;
+    background: #1a221c;
+    border: 1px solid var(--silk);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  html.js body.menu-open .hud-actions {
+    display: flex;
+  }
+
+  html.js body:not(.plain) .lane {
+    display: block;
+    flex: 0 0 auto;
+    height: calc(70px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: transparent;
+    pointer-events: none;
+    position: relative;
+    z-index: 2;
+  }
+
+  html.js body:not(.plain) main {
+    padding-bottom: 0.85rem;
+  }
+
+  .opening {
+    min-height: 0;
+    padding-top: 1.1rem;
+    padding-bottom: 1.2rem;
+    justify-content: flex-start;
+  }
+
+  .project-wrap,
+  .study-wrap,
+  .awards-wrap,
+  .contact-wrap {
+    padding-top: 1.15rem;
+    padding-bottom: 1.15rem;
+  }
+
+  .contact-wrap {
+    padding-bottom: 1.4rem;
+  }
+
+  html.js body:not(.plain) .project-wrap,
+  html.js body:not(.plain) .study-wrap,
+  html.js body:not(.plain) .awards-wrap,
+  html.js body:not(.plain) .contact-wrap {
+    padding-top: 1.15rem;
+  }
+
+  html.js body.is-tour:not(.plain) .project-wrap,
+  html.js body.is-tour:not(.plain) .study-wrap,
+  html.js body.is-tour:not(.plain) .awards-wrap,
+  html.js body.is-tour:not(.plain) .contact-wrap {
+    padding-top: 0.85rem;
+  }
+
+  .media-frame[data-media=""] {
+    display: none;
+  }
+
+  html.js body:not(.plain) .perch {
+    display: none;
+    width: 0;
+    height: 0;
+    margin: 0;
+  }
+
+  html.js body:not(.plain) .hero,
+  html.js body:not(.plain) .study-wrap,
+  html.js body:not(.plain) .awards-wrap,
+  html.js body:not(.plain) .contact-wrap {
+    display: block;
+    grid-template-columns: none;
+  }
+
+  html.js body:not(.plain) .contact-wrap {
+    text-align: center;
+  }
+
+  html.js body:not(.plain) .contact-wrap .contact-copy {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 36rem;
+  }
+
+  html.js body:not(.plain) .mascot-hit {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  html.js body:not(.plain) main {
+    background: var(--bg);
+  }
+
+  html.js body:not(.plain) .mascot-shield {
+    display: none;
+  }
+
+  html.js body.is-tour:not(.plain) .tour-bar {
+    margin-bottom: 0.35rem;
+  }
+}
+
 @media (max-width: 900px) and (max-height: 430px) {
   html.js body:not(.plain) .hud {
     padding: 0.22rem 0.65rem;
@@ -1175,6 +1323,8 @@ body.is-tour:not(.plain) .speech-actions {
   .mascot-shield,
   #speech,
   .hud-actions,
+  .menu-btn,
+  .lane,
   .scrub,
   .hud-steps,
   .tour-bar,
