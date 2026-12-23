@@ -234,6 +234,18 @@
     return Math.max(a, Math.min(b, n));
   }
 
+  function insetPx(name) {
+    var value = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue(name));
+    return value > 0 ? value : 0;
+  }
+
+  function speechPad() {
+    return {
+      left: 8 + insetPx("--safe-left"),
+      right: 8 + insetPx("--safe-right")
+    };
+  }
+
   function canPlayOgg() {
     var probe = document.createElement("audio");
     return !!(probe.canPlayType && probe.canPlayType("audio/ogg; codecs=vorbis"));
@@ -880,10 +892,11 @@
   function placePhoneSpeech(at) {
     var root = hostSpeech();
     var view = viewBounds();
-    var width = Math.round(Math.min(viewW - 16, speechText.textContent.length > 90 ? 296 : 264));
+    var pad = speechPad();
+    var width = Math.round(Math.min(viewW - pad.left - pad.right, speechText.textContent.length > 90 ? 296 : 264));
     var room = Math.max(96, Math.round(view.bottom - view.top - 12));
     var height = bubbleSize(width, room);
-    var left = clamp(at.x - width / 2, 8, Math.max(8, viewW - width - 8));
+    var left = clamp(at.x - width / 2, pad.left, Math.max(pad.left, viewW - width - pad.right));
     var top = Math.max(view.top + 6, view.bottom - height - 8);
     var x = left;
     var y = top;
@@ -913,7 +926,8 @@
     var minY = view.top + 6;
     var maxY = view.bottom - 6;
     var room = Math.max(96, Math.round(maxY - minY));
-    var prefer = Math.round(Math.min(viewW - 16, speechText.textContent.length > 90 ? 296 : 264));
+    var pad = speechPad();
+    var prefer = Math.round(Math.min(viewW - pad.left - pad.right, speechText.textContent.length > 90 ? 296 : 264));
     var body = { left: at.x - 48, right: at.x + 48, top: at.y - 46, bottom: at.y + 48 };
     var target = line && line.target ? line.target.getBoundingClientRect() : null;
     var aim = target ? aimAt(line) : null;
@@ -924,8 +938,8 @@
     var best = null;
     ["right", "left", "above", "below"].forEach(function (side) {
       var width = prefer;
-      if (side === "right") width = Math.floor(Math.min(prefer, viewW - 8 - body.right - 12));
-      if (side === "left") width = Math.floor(Math.min(prefer, body.left - 12 - 8));
+      if (side === "right") width = Math.floor(Math.min(prefer, viewW - pad.right - body.right - 12));
+      if (side === "left") width = Math.floor(Math.min(prefer, body.left - 12 - pad.left));
       if (width < 176) return;
       var height = bubbleSize(width, room);
       var beside = side === "right" || side === "left";
@@ -941,7 +955,7 @@
         if (side === "left") left = body.left - 12 - width;
         if (side === "above") top = body.top - 14 - height;
         if (side === "below") top = body.bottom + 12;
-        left = clamp(left, 8, Math.max(8, viewW - width - 8));
+        left = clamp(left, pad.left, Math.max(pad.left, viewW - width - pad.right));
         top = clamp(top, minY, Math.max(minY, maxY - height));
         var box = { left: left, top: top, right: left + width, bottom: top + height };
         var covered = overlapArea(box, body);
@@ -1061,7 +1075,7 @@
       }
       if (phoneLane()) drawSilk(points[s], points[s + 1], 1, 0);
       else if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
-      else drawSilk({ x: 12, y: points[s].y }, { x: 12, y: points[s + 1].y }, t, 0);
+      else drawSilk({ x: 12 + insetPx("--safe-left"), y: points[s].y }, { x: 12 + insetPx("--safe-left"), y: points[s + 1].y }, t, 0);
       if (locked || dock >= 0) continue;
       if (t < 0.995) {
         ride = silkPoint(t, points[s], points[s + 1], sagAmt);
@@ -1759,6 +1773,12 @@
   }
 
   document.addEventListener("pointerdown", function (event) {
+    if (!document.body.classList.contains("menu-open")) return;
+    if (event.target.closest && event.target.closest(".hud")) return;
+    setMenu(false);
+  });
+
+  document.addEventListener("focusin", function (event) {
     if (!document.body.classList.contains("menu-open")) return;
     if (event.target.closest && event.target.closest(".hud")) return;
     setMenu(false);
