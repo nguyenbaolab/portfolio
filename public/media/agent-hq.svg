@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 700" role="img" aria-labelledby="title desc">
+  <title id="title">agent-hq flow</title>
+  <desc id="desc">The user asks the manager. The manager writes a task file. A worker finishes in its own worktree and sends worker_done. The manager writes a short report, updates the state file, and returns the result to the user.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#efe6d2"/>
+    </marker>
+  </defs>
+  <rect width="720" height="700" fill="#121814"/>
+  <g font-family="Segoe UI, sans-serif" fill="#e7e2d6">
+    <rect x="250" y="20" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="360" y="50" text-anchor="middle" font-size="18">User</text>
+
+    <rect x="250" y="108" width="220" height="48" rx="4" fill="#18201b" stroke="#e0a15a"/>
+    <text x="360" y="138" text-anchor="middle" font-size="18">Manager</text>
+
+    <rect x="250" y="196" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="360" y="226" text-anchor="middle" font-size="16">Task file</text>
+
+    <rect x="250" y="284" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="360" y="314" text-anchor="middle" font-size="16">Worker worktree</text>
+
+    <rect x="250" y="372" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="360" y="402" text-anchor="middle" font-size="16">worker_done</text>
+
+    <rect x="250" y="460" width="220" height="48" rx="4" fill="#18201b" stroke="#e0a15a"/>
+    <text x="360" y="490" text-anchor="middle" font-size="18">Manager</text>
+
+    <rect x="80" y="548" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="190" y="578" text-anchor="middle" font-size="16">Short report</text>
+
+    <rect x="420" y="548" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="530" y="578" text-anchor="middle" font-size="16">State file</text>
+
+    <rect x="250" y="636" width="220" height="48" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="360" y="666" text-anchor="middle" font-size="16">Result to the user</text>
+  </g>
+  <g fill="none" stroke="#efe6d2" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M360 68 v40"/>
+    <path d="M360 156 v40"/>
+    <path d="M360 244 v40"/>
+    <path d="M360 332 v40"/>
+    <path d="M360 420 v40"/>
+    <path d="M360 508 v20 H190 v20"/>
+    <path d="M360 508 v20 H530 v20"/>
+    <path d="M190 596 v20 H360" marker-end="none"/>
+    <path d="M530 596 v20 H360" marker-end="none"/>
+    <path d="M360 616 v20"/>
+  </g>
+</svg>

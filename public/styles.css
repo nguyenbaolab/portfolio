@@ -189,6 +189,8 @@ main,
 
 .opening,
 .project-wrap,
+.other-wrap,
+.work-wrap,
 .study-wrap,
 .awards-wrap,
 .contact-wrap,
@@ -252,6 +254,24 @@ h2 {
   color: var(--quiet);
 }
 
+.hero-awards {
+  max-width: 38rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-awards li {
+  margin: 0.3rem 0;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--amber);
+}
+
+.thread-link-quiet {
+  margin-left: 1rem;
+  color: var(--quiet);
+}
+
 .thread-link {
   display: inline-flex;
   align-items: center;
@@ -273,8 +293,19 @@ h2 {
   border-bottom-color: var(--silk);
 }
 
-.thread-link:hover::before {
-  width: 2.2rem;
+.thread-link:hover::before,
+.thread-link:focus-visible::before {
+  width: 1.25rem;
+}
+
+@media (max-width: 380px) {
+  .hero-copy .thread-link {
+    display: flex;
+  }
+
+  .thread-link-quiet {
+    margin-left: 0;
+  }
 }
 
 .perch {
@@ -288,6 +319,8 @@ html.js body:not(.plain) .perch {
 }
 
 html.js body:not(.plain) .hero,
+html.js body:not(.plain) .other-wrap,
+html.js body:not(.plain) .work-wrap,
 html.js body:not(.plain) .study-wrap,
 html.js body:not(.plain) .awards-wrap,
 html.js body:not(.plain) .contact-wrap {
@@ -297,6 +330,8 @@ html.js body:not(.plain) .contact-wrap {
   align-items: end;
 }
 
+html.js body:not(.plain) .other-wrap,
+html.js body:not(.plain) .work-wrap,
 html.js body:not(.plain) .study-wrap,
 html.js body:not(.plain) .awards-wrap,
 html.js body:not(.plain) .contact-wrap {
@@ -308,13 +343,28 @@ html.js body:not(.plain) .contact-wrap {
    middle. Each ledge sits beside its card, so the walk stays short. */
 html.js body:not(.plain) .study-wrap {
   justify-content: start;
-  column-gap: 0.75rem;
+  column-gap: 2.25rem;
 }
 
-html.js body:not(.plain) .awards-wrap {
+html.js body:not(.plain) .study-wrap .stitch {
+  max-width: 32rem;
+}
+
+html.js body:not(.plain) .awards-wrap,
+html.js body:not(.plain) .work-wrap {
   grid-template-columns: 8.5rem minmax(0, 36rem);
   justify-content: end;
   column-gap: 0.75rem;
+}
+
+html.js body:not(.plain) .work-wrap .work-copy {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+html.js body:not(.plain) .work-wrap .perch {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 html.js body:not(.plain) .awards-wrap .awards-copy {
@@ -392,6 +442,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
 }
 
 .project-wrap,
+.other-wrap,
+.work-wrap,
 .study-wrap,
 .awards-wrap {
   padding-top: 28vh;
@@ -401,15 +453,30 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
 
 .contact-wrap {
   padding-top: 28vh;
-  padding-bottom: 18vh;
+  padding-bottom: 3.5rem;
   scroll-margin-top: 4.5rem;
 }
 
 #opening,
+#other-projects,
+#how-i-work,
 #study,
 #awards,
 #contact {
   scroll-margin-top: 4.5rem;
+}
+
+.other-card {
+  margin-top: 0.85rem;
+}
+
+.other-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.media-frame[data-media=""] {
+  display: none;
 }
 
 .card {
@@ -459,7 +526,7 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
   padding: 1.2rem 1.15rem;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 599px) {
   .media-frame,
   .media-soon,
   .media-demo {
@@ -480,7 +547,7 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 599px) {
   html.js body:not(.plain) {
     height: 100svh;
     overflow: hidden;
@@ -497,6 +564,11 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
     height: 0;
     min-height: 0;
     overflow: auto;
+    overflow-anchor: none;
+  }
+
+  html.js body:not(.plain) #contact {
+    padding-bottom: 1.6rem;
   }
 
   html.js body.is-tour:not(.plain) .tour-bar {
@@ -549,6 +621,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
   }
 
   html.js body.is-tour:not(.plain) .project-wrap,
+  html.js body.is-tour:not(.plain) .other-wrap,
+  html.js body.is-tour:not(.plain) .work-wrap,
   html.js body.is-tour:not(.plain) .study-wrap,
   html.js body.is-tour:not(.plain) .awards-wrap,
   html.js body.is-tour:not(.plain) .contact-wrap {
@@ -556,6 +630,8 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
   }
 
   html.js body:not(.plain) .project-wrap,
+  html.js body:not(.plain) .other-wrap,
+  html.js body:not(.plain) .work-wrap,
   html.js body:not(.plain) .study-wrap,
   html.js body:not(.plain) .awards-wrap,
   html.js body:not(.plain) .contact-wrap {
@@ -592,9 +668,109 @@ html.js body:not(.plain) .project-wrap.is-flip .media-frame {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 22rem;
+  max-height: 32rem;
   object-fit: contain;
   background: #0d110e;
+}
+
+.media-frame a.media-open,
+.media-frame button.media-zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.arch-link {
+  margin: 0.7rem 0 0;
+}
+
+.arch-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(8, 10, 8, 0.86);
+  cursor: pointer;
+}
+
+.lightbox-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(72rem, 100%);
+  max-height: 100%;
+  background: #121814;
+  border: 1px solid var(--silk);
+}
+
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lightbox-bar p {
+  margin: 0;
+  color: var(--silk);
+}
+
+.lightbox-panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100svh - 6rem);
+  object-fit: contain;
+  background: #0d110e;
+}
+
+#lightbox-close {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#lightbox-close:hover {
+  border-color: var(--amber);
+  color: #fff8ec;
+}
+
+.media-frame .media-hint {
+  margin: 0;
+  padding: 0.45rem 0.7rem 0.55rem;
+  color: var(--quiet);
+  font-size: 0.82rem;
 }
 
 .media-demo a {
@@ -847,7 +1023,7 @@ html.js body:not(.plain) .mascot-hit {
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 599px) {
   html.js body:not(.plain) .mascot-shield {
     display: block;
   }
@@ -898,13 +1074,52 @@ main #speech {
   position: absolute;
 }
 
+@media (max-width: 900px), (max-height: 599px) {
+  html.js body:not(.plain) #speech {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    z-index: 6;
+    width: auto;
+    max-width: none;
+    margin: 0.35rem 0.7rem 0.2rem;
+  }
+
+  html.js body:not(.plain) .lane {
+    display: block;
+    flex: 0 0 auto;
+    height: calc(70px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: transparent;
+    pointer-events: none;
+    position: relative;
+    z-index: 2;
+  }
+
+  html.js body:not(.plain) .perch {
+    display: none;
+    width: 0;
+    height: 0;
+    margin: 0;
+  }
+
+  html.js body:not(.plain) .mascot-hit {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  html.js body:not(.plain) .mascot-shield {
+    display: none;
+  }
+}
+
 #speech p {
   min-height: 0;
   margin: 0;
   overflow: auto;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 599px) {
   #speech {
     padding: 0.5rem 0.65rem;
     font-size: 0.95rem;
@@ -953,29 +1168,45 @@ body.is-tour:not(.plain) {
 #speech::after {
   content: "";
   position: absolute;
+  display: none;
   width: 8px;
   height: 8px;
   background: var(--silk);
 }
 
+#speech[data-side="right"]::after,
+#speech[data-side="left"]::after,
+#speech[data-side="above"]::after,
+#speech[data-side="below"]::after {
+  display: block;
+}
+
 #speech[data-side="right"]::after {
   left: -8px;
+  right: auto;
   top: var(--tail);
+  bottom: auto;
 }
 
 #speech[data-side="left"]::after {
   right: -8px;
+  left: auto;
   top: var(--tail);
+  bottom: auto;
 }
 
 #speech[data-side="above"]::after {
+  top: auto;
   bottom: -8px;
   left: var(--tail);
+  right: auto;
 }
 
 #speech[data-side="below"]::after {
   top: -8px;
+  bottom: auto;
   left: var(--tail);
+  right: auto;
 }
 
 body.plain #speech,
@@ -987,7 +1218,7 @@ body.is-tour:not(.plain) .speech-actions {
   display: none;
 }
 
-@media (min-width: 901px) {
+@media (min-width: 901px) and (min-height: 600px) {
   html.js body.is-tour:not(.plain) {
     padding-bottom: 1.5rem;
   }
@@ -1012,6 +1243,8 @@ body.is-tour:not(.plain) .speech-actions {
   .hud,
   .opening,
   .project-wrap,
+  .other-wrap,
+  .work-wrap,
   .study-wrap,
   .awards-wrap,
   .contact-wrap,
@@ -1059,6 +1292,8 @@ body.is-tour:not(.plain) .speech-actions {
   }
 
   html.js body:not(.plain) .hero,
+  html.js body:not(.plain) .other-wrap,
+  html.js body:not(.plain) .work-wrap,
   html.js body:not(.plain) .study-wrap,
   html.js body:not(.plain) .awards-wrap,
   html.js body:not(.plain) .contact-wrap {
@@ -1073,7 +1308,9 @@ body.is-tour:not(.plain) .speech-actions {
   }
 
   html.js body:not(.plain) .awards-wrap .awards-copy,
-  html.js body:not(.plain) .awards-wrap .perch {
+  html.js body:not(.plain) .awards-wrap .perch,
+  html.js body:not(.plain) .work-wrap .work-copy,
+  html.js body:not(.plain) .work-wrap .perch {
     grid-column: 1;
     grid-row: auto;
   }
@@ -1195,7 +1432,15 @@ body.is-tour:not(.plain) .speech-actions {
   }
 
   html.js body:not(.plain) main {
-    padding-bottom: 0.85rem;
+    padding-bottom: 3.1rem;
+  }
+
+  .card {
+    padding: 0.9rem 0.9rem 0.75rem 1.05rem;
+  }
+
+  .beat-list li {
+    margin: 0.22rem 0;
   }
 
   .opening {
@@ -1205,7 +1450,14 @@ body.is-tour:not(.plain) .speech-actions {
     justify-content: flex-start;
   }
 
+  html.js body:not(.plain) .opening {
+    /* Closed reading height, not main: the speech box shortens main. */
+    min-height: var(--opening-dock, calc(100svh - 7.6rem));
+  }
+
   .project-wrap,
+  .other-wrap,
+  .work-wrap,
   .study-wrap,
   .awards-wrap,
   .contact-wrap {
@@ -1218,6 +1470,8 @@ body.is-tour:not(.plain) .speech-actions {
   }
 
   html.js body:not(.plain) .project-wrap,
+  html.js body:not(.plain) .other-wrap,
+  html.js body:not(.plain) .work-wrap,
   html.js body:not(.plain) .study-wrap,
   html.js body:not(.plain) .awards-wrap,
   html.js body:not(.plain) .contact-wrap {
@@ -1225,6 +1479,8 @@ body.is-tour:not(.plain) .speech-actions {
   }
 
   html.js body.is-tour:not(.plain) .project-wrap,
+  html.js body.is-tour:not(.plain) .other-wrap,
+  html.js body.is-tour:not(.plain) .work-wrap,
   html.js body.is-tour:not(.plain) .study-wrap,
   html.js body.is-tour:not(.plain) .awards-wrap,
   html.js body.is-tour:not(.plain) .contact-wrap {
@@ -1243,6 +1499,8 @@ body.is-tour:not(.plain) .speech-actions {
   }
 
   html.js body:not(.plain) .hero,
+  html.js body:not(.plain) .other-wrap,
+  html.js body:not(.plain) .work-wrap,
   html.js body:not(.plain) .study-wrap,
   html.js body:not(.plain) .awards-wrap,
   html.js body:not(.plain) .contact-wrap {
@@ -1278,7 +1536,30 @@ body.is-tour:not(.plain) .speech-actions {
   }
 }
 
-@media (max-width: 900px) and (max-height: 430px) {
+/* Short but wide: docked, with the card and its picture still side by side. */
+@media (min-width: 901px) and (max-height: 599px) {
+  html.js body:not(.plain) .project-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  html.js body:not(.plain) .project-wrap .card,
+  html.js body:not(.plain) .project-wrap.is-flip .media-frame {
+    grid-column: 1;
+  }
+
+  html.js body:not(.plain) .project-wrap .media-frame,
+  html.js body:not(.plain) .project-wrap.is-flip .card {
+    grid-column: 2;
+  }
+
+  html.js body:not(.plain) .opening {
+    min-height: var(--opening-dock, calc(100svh - 6.4rem));
+    padding-top: 1.4rem;
+    padding-bottom: 1.4rem;
+  }
+}
+
+@media (max-height: 430px) {
   html.js body:not(.plain) .hud {
     padding: 0.22rem 0.65rem;
     padding-top: calc(0.22rem + env(safe-area-inset-top, 0px));
@@ -1286,8 +1567,24 @@ body.is-tour:not(.plain) .speech-actions {
     padding-right: calc(0.65rem + env(safe-area-inset-right, 0px));
   }
 
+  html.js body.is-tour:not(.plain) .tour-bar {
+    padding: 0.28rem 0.55rem;
+  }
+
   html.js body.is-tour:not(.plain) .tour-bar p {
     font-size: 0.86rem;
+  }
+
+  html.js body:not(.plain) #speech {
+    margin: 0.2rem 0.55rem 0.1rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.86rem;
+    line-height: 1.3;
+    max-height: none;
+  }
+
+  html.js body:not(.plain) .lane {
+    height: calc(52px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1347,6 +1644,7 @@ body.is-tour:not(.plain) .speech-actions {
   .scrub,
   .hud-steps,
   .tour-bar,
+  .lightbox,
   .thread-link::before {
     display: none !important;
   }

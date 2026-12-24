@@ -41,161 +41,147 @@
   </div>
 </div>
 <main id="main">
-  <section id="opening" class="opening stop" data-label="Opening" data-tour="This is where the thread starts. Bao builds applications and AI agent systems in Finland." data-audio="audio/tour-opening.ogg">
+  <section id="opening" class="opening stop" data-label="Opening" data-tour="This is where the thread starts. Bao builds applications and AI agent systems in Finland. Two results sit on this card: third place in the Fortum challenge at Junction 2025, and finalist in the Huawei 2026 Finland Tech Arena." data-audio="audio/tour-opening.ogg">
     <div class="hero">
       <div class="hero-copy copy">
         <p class="eyebrow">Developer in Finland</p>
         <h1>Viet Bao Nguyen</h1>
-        <p class="lede">I build applications and AI agent systems. I like small, well-scoped tools that solve a real problem: a Telegram planning assistant, a Discord study coach, a mobile inventory app, a Finnish vocabulary trainer.</p>
-        <p class="quiet">Self-taught. Business Information Technology, LAB University of Applied Sciences. Open to junior or trainee roles in development or AI, and to freelance or project collaboration.</p>
-        <a class="thread-link" href="#projects" id="follow-link">Follow the thread</a>
+        <p class="lede">I build applications and AI agent systems. Recent work includes a Telegram planning assistant, a hub for several coding agents, a warehouse map app, and a Finnish vocabulary trainer.</p>
+        <ul class="hero-awards">
+          <li>3rd place, Fortum challenge, Junction 2025</li>
+          <li>Finalist, Huawei 2026 Finland Tech Arena</li>
+        </ul>
+        <p class="quiet">Business Information Technology, LAB University of Applied Sciences. Self-taught. Open to junior or trainee roles in development or AI, and to freelance or project collaboration.</p>
+        <a class="thread-link" href="#projects" id="view-projects">View projects</a>
+        <a class="thread-link thread-link-quiet" href="#projects" id="follow-link">Follow the thread</a>
       </div>
       <div class="perch" data-stop="opening" aria-hidden="true"></div>
     </div>
   </section>
 
   <div id="projects" class="projects-root">
-  <section id="jarvis-compass" class="project-wrap stop" data-tour="jarvis-compass is a personal planning assistant that lives in Telegram. It turns a goal into dated tasks, warns when a day holds more than 8 hours of work, and sends a morning digest. It uses Python on Cloudflare Workers, FastAPI, Supabase Postgres, and Claude." data-audio="audio/tour-jarvis-compass.ogg">
+  <section id="jarvis-compass" class="project-wrap stop" data-tour="jarvis-compass is a Telegram planning assistant. The problem is turning a goal into dated tasks. The hard part is that the model should not do the day-load arithmetic. If a day would go over 8 hours, nothing is written until you confirm. The result is 811 passing tests, a v1 eval of 150 out of 150 on tool choice, a day-load eval of 22 out of 24, and about 0.0015 US dollars per turn." data-audio="audio/tour-jarvis-compass.ogg">
     <article class="card" data-project="jarvis-compass">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/jarvis-compass" rel="noopener noreferrer">jarvis-compass</a></h2>
-      <p>A personal planning assistant that lives in Telegram. It turns a goal into dated tasks, warns when a day holds more than 8 hours of work, and sends a morning digest.</p>
+      <p>A personal planning assistant that lives in Telegram.</p>
       <p class="tech">Python on Cloudflare Workers, FastAPI, Supabase Postgres, Claude</p>
+      <p class="arch-link"><a href="https://diagrams.vietbao0811.workers.dev/jarvis-compass/" target="_blank" rel="noopener noreferrer">View architecture</a></p>
       <ol class="beat-list">
-        <li class="is-on">Turns a goal into dated tasks.</li>
-        <li>Warns when a day holds more than 8 hours of work.</li>
-        <li>Sends a morning digest.</li>
+        <li class="is-on"><strong>Problem.</strong> A goal written in chat needs dated tasks, a day-load check, and a morning digest.</li>
+        <li><strong>Hard part.</strong> Models make arithmetic mistakes, so code computes the day load and the moves. If a day would go over 8 hours, nothing is written until you confirm.</li>
+        <li><strong>Result.</strong> 811 tests pass. v1 tool-choice eval 150/150; day-load eval 22/24. About 0.0015 USD per turn.</li>
       </ol>
       <div class="scrub">
         <label for="beats-jarvis-compass">Drag the stone along the thread</label>
         <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-jarvis-compass" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Turns a goal into dated tasks." data-beats="Turns a goal into dated tasks.|Warns when a day holds more than 8 hours of work.|Sends a morning digest.">
+        <input id="beats-jarvis-compass" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. A goal written in chat needs dated tasks, a day-load check, and a morning digest." data-beats="Problem. A goal written in chat needs dated tasks, a day-load check, and a morning digest.|Hard part. Models make arithmetic mistakes, so code computes the day load and the moves. If a day would go over 8 hours, nothing is written until you confirm.|Result. 811 tests pass. v1 tool-choice eval 150/150; day-load eval 22/24. About 0.0015 USD per turn.">
       </div>
     </article>
-    <figure class="media-frame" data-media="">
-      <div class="media-soon">
-        <p class="media-kicker">Preview</p>
-        <p class="media-title">Coming soon</p>
-        <p class="media-note">A clip or demo for this project will sit in this frame.</p>
-      </div>
+    <figure class="media-frame" data-media="media/jarvis-compass.svg" data-arch="https://diagrams.vietbao0811.workers.dev/jarvis-compass/" data-alt="Architecture diagram of jarvis-compass, showing the Telegram worker, tools, store, and morning digest.">
     </figure>
     <div class="perch" data-stop="jarvis-compass" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop is-flip" id="chino-warehouse" data-tour="chino-warehouse is a warehouse and inventory app built for a small restaurant. It covers a zone map, products, batches, expiry dates, and barcode scanning. It uses React Native with Expo, TypeScript, Zustand, and Supabase." data-audio="audio/tour-chino-warehouse.ogg">
-    <article class="card" data-project="chino-warehouse">
+  <section class="project-wrap stop is-flip" id="agent-hq" data-tour="agent-hq is a hub for running several coding agents in parallel. The problem is keeping that work from colliding. The hard part is splitting tasks so they never touch the same files. The result is a manager that plans and reports across 100 plus tasks, while each worker stays in its own worktree." data-audio="audio/tour-agent-hq.ogg">
+    <article class="card" data-project="agent-hq">
       <p class="eyebrow">Project</p>
-      <h2><a href="https://github.com/nguyenbaolab/chino-warehouse" rel="noopener noreferrer">chino-warehouse</a></h2>
-      <p>A warehouse and inventory app built for a small restaurant: zone map, products, batches, expiry dates and barcode scanning.</p>
-      <p class="tech">React Native (Expo), TypeScript, Zustand, Supabase</p>
+      <h2>agent-hq</h2>
+      <p>A coordination hub for several coding agents. The repository is private, so this card has no link.</p>
+      <p class="tech">Orca orchestration, git worktrees, plain task and report files</p>
       <ol class="beat-list">
-        <li class="is-on">Zone map, products, and batches.</li>
-        <li>Expiry dates for a small restaurant.</li>
-        <li>Barcode scanning.</li>
+        <li class="is-on"><strong>Problem.</strong> Several coding agents need to work at once without colliding.</li>
+        <li><strong>Hard part.</strong> Tasks are split so they never touch the same files. Each worker gets a fresh worktree and branch.</li>
+        <li><strong>Result.</strong> The manager plans, delegates, and reports across 100+ tasks. It does not edit project code. State lives in plain files.</li>
       </ol>
       <div class="scrub">
-        <label for="beats-chino-warehouse">Drag the stone along the thread</label>
+        <label for="beats-agent-hq">Drag the stone along the thread</label>
         <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-chino-warehouse" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Zone map, products, and batches." data-beats="Zone map, products, and batches.|Expiry dates for a small restaurant.|Barcode scanning.">
+        <input id="beats-agent-hq" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. Several coding agents need to work at once without colliding." data-beats="Problem. Several coding agents need to work at once without colliding.|Hard part. Tasks are split so they never touch the same files. Each worker gets a fresh worktree and branch.|Result. The manager plans, delegates, and reports across 100+ tasks. It does not edit project code. State lives in plain files.">
       </div>
     </article>
-    <figure class="media-frame" data-media="">
-      <div class="media-soon">
-        <p class="media-kicker">Preview</p>
-        <p class="media-title">Coming soon</p>
-        <p class="media-note">A clip or demo for this project will sit in this frame.</p>
-      </div>
+    <figure class="media-frame" data-media="media/agent-hq.svg" data-alt="Flow diagram of agent-hq: the manager writes a task file, a worker finishes in its own worktree and sends worker_done, then the manager writes a short report and updates the state file for the user.">
     </figure>
-    <div class="perch" data-stop="chino-warehouse" aria-hidden="true"></div>
+    <div class="perch" data-stop="agent-hq" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop" id="muisti" data-tour="muisti is a web app for learning Finnish vocabulary from user-uploaded decks, with spaced-repetition review and per-user progress. It uses React, TypeScript, Vite, Tailwind CSS, Supabase, and Cloudflare." data-audio="audio/tour-muisti.ogg">
+  <section class="project-wrap stop" id="varasto" data-tour="Varasto is a warehouse app for a small retail warehouse. The problem is that staff on the shop floor had to walk to the back warehouse to check stock. The hard part is a zone map, barcode scan, and expiry colours on a phone. The result is a lookup of place, quantity, and expiry without leaving the shop floor." data-audio="audio/tour-varasto.ogg">
+    <article class="card" data-project="varasto">
+      <p class="eyebrow">Project</p>
+      <h2><a href="https://github.com/nguyenbaolab/varasto" rel="noopener noreferrer">Varasto</a></h2>
+      <p>A warehouse and inventory app built for a small retail warehouse.</p>
+      <p class="tech">React Native (Expo), TypeScript, Zustand, Supabase</p>
+      <ol class="beat-list">
+        <li class="is-on"><strong>Problem.</strong> Staff on the shop floor had to walk to the back warehouse to see if an item was still there.</li>
+        <li><strong>Hard part.</strong> The phone has to show a zone map, lots, expiry dates, and a barcode scan, with updates on every device.</li>
+        <li><strong>Result.</strong> A worker can look up the zone, quantity, and expiry on the phone before leaving the shop floor.</li>
+      </ol>
+      <div class="scrub">
+        <label for="beats-varasto">Drag the stone along the thread</label>
+        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
+        <input id="beats-varasto" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. Staff on the shop floor had to walk to the back warehouse to see if an item was still there." data-beats="Problem. Staff on the shop floor had to walk to the back warehouse to see if an item was still there.|Hard part. The phone has to show a zone map, lots, expiry dates, and a barcode scan, with updates on every device.|Result. A worker can look up the zone, quantity, and expiry on the phone before leaving the shop floor.">
+      </div>
+    </article>
+    <figure class="media-frame" data-media="media/varasto.webp" data-alt="Varasto zone map with sample warehouse data: dry goods, drinks, and cold zones on a 6 by 6 grid.">
+    </figure>
+    <div class="perch" data-stop="varasto" aria-hidden="true"></div>
+  </section>
+
+  <section class="project-wrap stop is-flip" id="muisti" data-tour="muisti is a web app for Finnish vocabulary. The problem is learning from any word list, not a fixed course. The hard part is parsing the file in code and keeping a small active pool of words. The result is spaced-repetition review with progress stored per user." data-audio="audio/tour-muisti.ogg">
     <article class="card" data-project="muisti">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/muisti" rel="noopener noreferrer">muisti</a></h2>
-      <p>A web app for learning Finnish vocabulary from user-uploaded decks, with spaced-repetition review and per-user progress.</p>
+      <p>A web app for learning Finnish vocabulary from decks you upload yourself.</p>
       <p class="tech">React, TypeScript, Vite, Tailwind CSS, Supabase, Cloudflare</p>
       <ol class="beat-list">
-        <li class="is-on">Finnish vocabulary from user-uploaded decks.</li>
-        <li>Spaced-repetition review.</li>
-        <li>Per-user progress.</li>
+        <li class="is-on"><strong>Problem.</strong> A fixed course is a poor fit when the learner already has a word list from somewhere else.</li>
+        <li><strong>Hard part.</strong> The file parser is plain code, with a 500-line cap. Each deck keeps 10 to 30 words in learning at once.</li>
+        <li><strong>Result.</strong> Uploaded decks get spaced-repetition review, and progress is stored per user. Access is invite-only.</li>
       </ol>
       <div class="scrub">
         <label for="beats-muisti">Drag the stone along the thread</label>
         <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-muisti" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Finnish vocabulary from user-uploaded decks." data-beats="Finnish vocabulary from user-uploaded decks.|Spaced-repetition review.|Per-user progress.">
+        <input id="beats-muisti" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. A fixed course is a poor fit when the learner already has a word list from somewhere else." data-beats="Problem. A fixed course is a poor fit when the learner already has a word list from somewhere else.|Hard part. The file parser is plain code, with a 500-line cap. Each deck keeps 10 to 30 words in learning at once.|Result. Uploaded decks get spaced-repetition review, and progress is stored per user. Access is invite-only.">
       </div>
     </article>
-    <figure class="media-frame" data-media="">
-      <div class="media-soon">
-        <p class="media-kicker">Preview</p>
-        <p class="media-title">Coming soon</p>
-        <p class="media-note">A clip or demo for this project will sit in this frame.</p>
-      </div>
+    <figure class="media-frame" data-media="media/muisti.webp" data-alt="muisti home screen with sample decks Kitchen words and Travel phrases, and due-word counts.">
     </figure>
     <div class="perch" data-stop="muisti" aria-hidden="true"></div>
   </section>
-
-  <section class="project-wrap stop is-flip" id="jobwatch_intake" data-tour="jobwatch_intake is the intake step of a job-posting tracker. It reads a posting draft, validates it, stores it as JSON, and defines a gold-label format for scoring extractors later. It uses Python, pytest, and Clean Architecture." data-audio="audio/tour-jobwatch-intake.ogg">
-    <article class="card" data-project="jobwatch_intake">
-      <p class="eyebrow">Project</p>
-      <h2><a href="https://github.com/nguyenbaolab/jobwatch_intake" rel="noopener noreferrer">jobwatch_intake</a></h2>
-      <p>The intake step of a job-posting tracker: reads a posting draft, validates it, stores it as JSON, and defines a gold-label format for scoring extractors later.</p>
-      <p class="tech">Python, pytest, Clean Architecture</p>
-      <ol class="beat-list">
-        <li class="is-on">Reads a posting draft and validates it.</li>
-        <li>Stores it as JSON.</li>
-        <li>Defines a gold-label format for scoring extractors later.</li>
-      </ol>
-      <div class="scrub">
-        <label for="beats-jobwatch_intake">Drag the stone along the thread</label>
-        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-jobwatch_intake" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Reads a posting draft and validates it." data-beats="Reads a posting draft and validates it.|Stores it as JSON.|Defines a gold-label format for scoring extractors later.">
-      </div>
-    </article>
-    <figure class="media-frame" data-media="">
-      <div class="media-soon">
-        <p class="media-kicker">Preview</p>
-        <p class="media-title">Coming soon</p>
-        <p class="media-note">A clip or demo for this project will sit in this frame.</p>
-      </div>
-    </figure>
-    <div class="perch" data-stop="jobwatch_intake" aria-hidden="true"></div>
-  </section>
-
-  <section class="project-wrap stop" id="discord-study-coach" data-tour="discord-study-coach is a Discord bot that supports studying and working. It keeps a task board, daily check-ins, deadline reminders, and a weekly summary, with AI only where conversation is needed. It uses TypeScript, Cloudflare Workers, Durable Objects, D1, and the Claude API." data-audio="audio/tour-discord-study-coach.ogg">
-    <article class="card" data-project="discord-study-coach">
-      <p class="eyebrow">Project</p>
-      <h2><a href="https://github.com/nguyenbaolab/discord-study-coach" rel="noopener noreferrer">discord-study-coach</a></h2>
-      <p>A gentle Discord bot that supports studying and working: task board, daily check-ins, deadline reminders and a weekly summary, with AI only where conversation is needed.</p>
-      <p class="tech">TypeScript, Cloudflare Workers, Durable Objects, D1, Claude API</p>
-      <ol class="beat-list">
-        <li class="is-on">Task board and daily check-ins.</li>
-        <li>Deadline reminders and a weekly summary.</li>
-        <li>AI only where conversation is needed.</li>
-      </ol>
-      <div class="scrub">
-        <label for="beats-discord-study-coach">Drag the stone along the thread</label>
-        <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-discord-study-coach" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Task board and daily check-ins." data-beats="Task board and daily check-ins.|Deadline reminders and a weekly summary.|AI only where conversation is needed.">
-      </div>
-    </article>
-    <figure class="media-frame" data-media="">
-      <div class="media-soon">
-        <p class="media-kicker">Preview</p>
-        <p class="media-title">Coming soon</p>
-        <p class="media-note">A clip or demo for this project will sit in this frame.</p>
-      </div>
-    </figure>
-    <div class="perch" data-stop="discord-study-coach" aria-hidden="true"></div>
-  </section>
   </div>
 
-  <section id="study" class="study-wrap stop" data-label="Study" data-tour="Bao is a self-taught developer, and graduated in Business Information Technology from LAB University of Applied Sciences." data-audio="audio/tour-study.ogg">
+  <section id="other-projects" class="other-wrap stop" data-label="Other projects" data-tour="Two smaller projects sit here. discord-study-coach is a Discord bot for a task board, check-ins, deadline reminders, and a weekly summary. jobwatch_intake reads a job-posting draft, validates it, and stores it as JSON." data-audio="audio/tour-other-projects.ogg">
+    <div class="other-copy copy">
+      <p class="eyebrow">Also built</p>
+      <h2>Other projects</h2>
+      <article class="card other-card" data-project="discord-study-coach">
+        <h3><a href="https://github.com/nguyenbaolab/discord-study-coach" rel="noopener noreferrer">discord-study-coach</a></h3>
+        <p>A Discord bot with a task board, daily check-ins, deadline reminders, and a weekly summary. AI is used only where conversation is needed.</p>
+        <p class="tech">TypeScript, Cloudflare Workers, Durable Objects, D1, Claude API</p>
+      </article>
+      <article class="card other-card" data-project="jobwatch_intake">
+        <h3><a href="https://github.com/nguyenbaolab/jobwatch_intake" rel="noopener noreferrer">jobwatch_intake</a></h3>
+        <p>The intake step of a job-posting tracker. It reads a draft, validates it, stores JSON, and defines a gold-label format for later scoring.</p>
+        <p class="tech">Python, pytest, Clean Architecture</p>
+      </article>
+    </div>
+    <div class="perch" data-stop="other-projects" aria-hidden="true"></div>
+  </section>
+
+  <section id="how-i-work" class="work-wrap stop" data-label="How I work with AI" data-tour="How I work with AI. The AI writes the code. I set the requirements, then review and test or check the result." data-audio="audio/tour-how-i-work.ogg">
+    <div class="work-copy copy">
+      <p class="eyebrow">Practice</p>
+      <h2>How I work with AI</h2>
+      <p>AI writes the code. I set the requirements, review the change, and test or check it.</p>
+    </div>
+    <div class="perch" data-stop="how-i-work" aria-hidden="true"></div>
+  </section>
+
+  <section id="study" class="study-wrap stop" data-label="Study" data-tour="Bao graduated in Business Information Technology from LAB University of Applied Sciences, and is a self-taught developer." data-audio="audio/tour-study.ogg">
     <div class="study-copy copy">
       <p class="eyebrow">Study</p>
       <h2>Education</h2>
-      <p class="stitch" id="study-line">Self-taught developer. Graduated in Business Information Technology from LAB University of Applied Sciences.</p>
+      <p class="stitch" id="study-line">Business Information Technology, LAB University of Applied Sciences. Self-taught developer.</p>
       <div class="scrub">
         <label for="stitch-pull">Pull the stitch</label>
         <input id="stitch-pull" type="range" min="0" max="100" value="100" aria-valuetext="Full line">
@@ -242,6 +228,16 @@
 <canvas id="stage" aria-hidden="true"></canvas>
 <canvas id="stage-top" aria-hidden="true"></canvas>
 <button type="button" id="mascot" class="mascot-hit" aria-label="Hear from the creature"></button>
+<div id="lightbox" class="lightbox" hidden>
+  <button type="button" class="lightbox-backdrop" id="lightbox-backdrop" aria-label="Close diagram"></button>
+  <div class="lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-bar">
+      <p id="lightbox-title">Diagram</p>
+      <button type="button" id="lightbox-close">Close</button>
+    </div>
+    <img id="lightbox-img" alt="">
+  </div>
+</div>
 <p id="tour-live" class="visually-hidden" aria-live="polite"></p>
 <script src="main.js"></script>
 </body>

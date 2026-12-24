@@ -29,7 +29,7 @@
   var tourLive = document.getElementById("tour-live");
   var perches = Array.prototype.slice.call(document.querySelectorAll(".perch"));
   var stops = Array.prototype.slice.call(document.querySelectorAll(".stop"));
-  var projects = Array.prototype.slice.call(document.querySelectorAll(".project-wrap"));
+  var projects = Array.prototype.slice.call(document.querySelectorAll(".project-wrap, #other-projects"));
   // Everything that gets introduced, in page order. Awards has one entry per note.
   var ITEMS = [];
   stops.forEach(function (section) {
@@ -48,12 +48,43 @@
   mascotShield.className = "mascot-shield";
   mascotShield.setAttribute("aria-hidden", "true");
   mainEl.appendChild(mascotShield);
-  // Blocks the speech box would rather not cover.
-  var blocks = Array.prototype.slice.call(mainEl.querySelectorAll(".copy, .card, .media-frame"));
+  // Narrow or short windows have no room to float beside the page: the creature
+  // walks its own lane and the speech box sits above it. styles.css uses the
+  // same query.
+  var dockQuery = window.matchMedia("(max-width: 900px), (max-height: 599px)");
+
+  function docked() {
+    return dockQuery.matches;
+  }
+
+  // The block being read, and the layout it was read in.
+  var reading = { docked: docked(), section: null };
 
   function pageScroller() {
-    if (!plain && window.innerWidth <= 900) return mainEl;
+    if (!plain && docked()) return mainEl;
     return null;
+  }
+
+  // Opening used min-height 100% of main. The speech box shortens main, so
+  // Opening shrank and every later block jumped up. Lock it to the closed
+  // reading height (viewport minus the bars that stay when speech is hidden).
+  function syncOpeningDock() {
+    var opening = document.getElementById("opening");
+    if (!opening) return;
+    if (plain || !docked()) {
+      opening.style.removeProperty("min-height");
+      document.documentElement.style.removeProperty("--opening-dock");
+      return;
+    }
+    var chrome = hud.getBoundingClientRect().height;
+    if (laneEl) chrome += laneEl.getBoundingClientRect().height;
+    var pad = 0;
+    if (mainEl) {
+      var style = window.getComputedStyle(mainEl);
+      pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+    }
+    var height = Math.max(0, Math.round(window.innerHeight - chrome - pad));
+    document.documentElement.style.setProperty("--opening-dock", height + "px");
   }
 
   // Phone layout: creature walks a bottom lane. Wider screens keep the ledges.
@@ -187,6 +218,7 @@
   var said = null;
   var saidTimer = 0;
   var saidSeq = 0;
+  var saidLock = false;
   var greetTurn = 0;
   var voice = null;
   var dizzyPlayer = null;
@@ -195,7 +227,8 @@
   // How far the creature has climbed into view to say its line (0 to 1).
   var lift = 0;
   var shown = { x: 0, y: 0 };
-  var bubbleSide = "";
+  // How far the creature has stepped aside from where it would be, to stay clear.
+  var dodge = { x: 0, y: 0 };
   var bubbleSizes = {};
   // Ledge the creature has been sent to, and the swing that gets it there.
   var dock = -1;
@@ -265,6 +298,31 @@
     return "";
   }
 
+  var lightbox = document.getElementById("lightbox");
+  var lightboxImg = document.getElementById("lightbox-img");
+  var lightboxTitle = document.getElementById("lightbox-title");
+  var lightboxClose = document.getElementById("lightbox-close");
+  var lightboxBackdrop = document.getElementById("lightbox-backdrop");
+  var lightboxReturn = null;
+
+  function closeLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    lightboxImg.removeAttribute("src");
+    if (lightboxReturn && lightboxReturn.focus) lightboxReturn.focus({ preventScroll: true });
+    lightboxReturn = null;
+  }
+
+  function openLightbox(src, alt) {
+    if (!lightbox) return;
+    lightboxReturn = document.activeElement;
+    lightboxImg.src = src;
+    lightboxImg.alt = alt || "Diagram";
+    lightboxTitle.textContent = /\.svg$/i.test(src) ? "Diagram" : "Screenshot";
+    lightbox.hidden = false;
+    lightboxClose.focus({ preventScroll: true });
+  }
+
   function fillMedia(frame) {
     var src = (frame.getAttribute("data-media") || "").trim();
     var kind = mediaKind(src);
@@ -285,8 +343,35 @@
     if (kind === "image") {
       var image = document.createElement("img");
       image.src = src;
-      image.alt = name + " preview";
-      frame.appendChild(image);
+      image.alt = frame.getAttribute("data-alt") || name + " preview";
+      var arch = (frame.getAttribute("data-arch") || "").trim();
+      if (arch) {
+        var open = document.createElement("a");
+        open.className = "media-open";
+        open.href = arch;
+        open.target = "_blank";
+        open.rel = "noopener noreferrer";
+        open.appendChild(image);
+        frame.appendChild(open);
+        var hint = document.createElement("p");
+        hint.className = "media-hint";
+        hint.textContent = "View architecture";
+        frame.appendChild(hint);
+      } else {
+        var zoom = document.createElement("button");
+        zoom.type = "button";
+        zoom.className = "media-zoom";
+        zoom.setAttribute("aria-label", "View larger: " + (frame.getAttribute("data-alt") || name + " preview"));
+        zoom.appendChild(image);
+        zoom.addEventListener("click", function () {
+          openLightbox(src, image.alt);
+        });
+        frame.appendChild(zoom);
+        var zoomHint = document.createElement("p");
+        zoomHint.className = "media-hint";
+        zoomHint.textContent = "View larger";
+        frame.appendChild(zoomHint);
+      }
       return;
     }
     var box = document.createElement("div");
@@ -312,9 +397,13 @@
   }
 
   function itemLabel(item) {
-    if (item.slip) return item.slip.getAttribute("data-label");
-    var card = item.section.querySelector(".card");
-    return (card && card.getAttribute("data-project")) || item.section.getAttribute("data-label") || item.section.id;
+    if (item.slip) {
+      var toggle = item.slip.querySelector(".slip-toggle");
+      return (toggle && toggle.textContent.trim()) || item.slip.getAttribute("data-label");
+    }
+    var heading = item.section.querySelector("h2");
+    if (heading && heading.textContent.trim()) return heading.textContent.trim();
+    return item.section.getAttribute("data-label") || item.section.id;
   }
 
   // Card and media for a project, the copy block everywhere else.
@@ -349,20 +438,27 @@
     return scrollPos() >= scrollMax() - 2 && shownRatio(stops[stops.length - 1]) > 0.5;
   }
 
-  // The last block that has come up past the reading line.
+  // How far a box is from the middle line of the reading area (0 when it spans it).
+  function middleGap(rect, view) {
+    var middle = (view.top + view.bottom) / 2;
+    return Math.max(rect.top - middle, middle - rect.bottom, 0);
+  }
+
+  // The block in the middle of the screen: the one whose card or copy is nearest
+  // the middle line.
   function reachedSection() {
     if (atLastSection()) return stops[stops.length - 1];
-    var root = pageScroller();
-    var viewTop = root ? root.getBoundingClientRect().top : 0;
-    var viewHeight = root ? root.clientHeight : viewH;
-    // Must sit below where scrollToEl leaves a card (header plus 28vh padding).
-    var landLine = viewTop + viewHeight * 0.42;
-    var current = stops[0];
-    var n;
-    for (n = 1; n < stops.length; n += 1) {
-      if (contentRect(stops[n]).top <= landLine) current = stops[n];
-    }
-    return current;
+    var view = viewBounds();
+    var best = stops[0];
+    var bestGap = Infinity;
+    stops.forEach(function (section) {
+      var gap = middleGap(contentRect(section), view);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = section;
+      }
+    });
+    return best;
   }
 
   // During a tour: stay with the current block while most of it still shows.
@@ -418,36 +514,34 @@
     return { top: top, bottom: viewH };
   }
 
-  // The project card on screen, or null when the reader is looking at something else.
-  function viewedProject() {
+  // The item on screen: the block in the middle, including awards notes.
+  function viewedItem() {
     var view = viewBounds();
-    var best = 0;
-    var section = null;
-    projects.forEach(function (stop) {
-      var card = stop.querySelector(".card");
-      if (!card) return;
-      var rect = card.getBoundingClientRect();
-      var seen = Math.min(rect.bottom, view.bottom) - Math.max(rect.top, view.top);
-      if (seen > best) {
-        best = seen;
-        section = stop;
+    var section = reachedSection();
+    if (section !== awards) return ITEMS[itemIndexOf(section)] || null;
+    var best = null;
+    var bestGap = Infinity;
+    ITEMS.forEach(function (item) {
+      if (item.section !== awards) return;
+      var gap = middleGap(item.slip.getBoundingClientRect(), view);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = item;
       }
     });
-    if (!section || best < 48) return null;
-    return ITEMS[itemIndexOf(section)];
+    return best;
   }
 
-  function talkingAboutProject() {
-    return !!(said && said.target && said.target.classList && said.target.classList.contains("card"));
+  function talkingAboutItem() {
+    return !!(said && said.target);
   }
 
-  // An open project line follows the card on screen, including after a scroll.
+  // An open line follows the item on screen, including after a scroll.
   function followSaidProject() {
     var item;
-    if (plain || tourOn || arrowDriven() || !talkingAboutProject()) return;
-    item = viewedProject();
+    if (plain || tourOn || arrowDriven() || !talkingAboutItem() || saidLock) return;
+    item = viewedItem();
     if (!item) {
-      if (projects.some(function (stop) { return shownRatio(stop) > 0.2; })) return;
       endSaid();
       refresh();
       return;
@@ -471,6 +565,7 @@
     if (!said) return;
     said = null;
     saidSeq += 1;
+    saidLock = false;
     if (voice) voice.pause();
   }
 
@@ -524,15 +619,91 @@
     atAwards = there;
   }
 
+  function itemTarget(item) {
+    if (item.slip) return item.slip;
+    if (item.section.classList.contains("project-wrap")) {
+      return item.section.querySelector(".card") || item.section;
+    }
+    return item.section.querySelector(".copy") || item.section;
+  }
+
+  function itemHeading(item) {
+    var root = item.slip || item.section;
+    return root.querySelector("h1, h2, .slip-title") || root;
+  }
+
+  // After Next or Previous, put the item being read inside the reading area.
+  // Awards notes share a section, so the note itself is the target.
+  function revealItem(item) {
+    if (!item || plain) return;
+    var target = itemTarget(item);
+    var heading = itemHeading(item);
+    var view = viewBounds();
+    var box = target.getBoundingClientRect();
+    var head = heading.getBoundingClientRect();
+    var room = view.bottom - view.top;
+    var pad = 8;
+    var delta = 0;
+    var titleOut = head.top < view.top + 2 || head.bottom > view.bottom - 2;
+    var fits = box.height <= room - pad * 2;
+    if (fits) {
+      if (box.top < view.top + pad) delta = box.top - (view.top + pad);
+      else if (box.bottom > view.bottom - pad) delta = box.bottom - (view.bottom - pad);
+    } else if (titleOut) {
+      delta = head.top - (view.top + pad);
+    } else if (head.top > view.top + pad + 28) {
+      delta = head.top - (view.top + pad);
+    }
+    if (Math.abs(delta) < 2) return;
+    ignoreScrollUntil = performance.now() + (reduce ? 200 : 1600);
+    var root = pageScroller();
+    var next = Math.max(0, (root ? root.scrollTop : window.scrollY) + delta);
+    if (root) root.scrollTo({ top: next, behavior: reduce ? "auto" : "smooth" });
+    else window.scrollTo({ top: next, behavior: reduce ? "auto" : "smooth" });
+  }
+
+  // Each Next or Previous starts a new layout pass. A later click, or a
+  // hand scroll, drops the earlier pass so the page does not pull back.
+  var navSeq = 0;
+  function afterNavLayout(item) {
+    var seq = ++navSeq;
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (seq === navSeq) revealItem(item);
+      });
+    });
+    window.setTimeout(function () {
+      if (seq !== navSeq) return;
+      keepCardClearOfLane();
+      revealItem(item);
+    }, reduce ? 40 : 720);
+  }
+
   // Previous and Next while browsing by hand.
   function goItem(index) {
     var item = ITEMS[index];
     navIndex = index;
     endSaid();
     sendTo(item.section);
-    if (!item.slip || shownRatio(item.section) < 0.6) scrollToEl(item.section);
+    liftDockedCopy = false;
     if (soundOn) sayItem(item);
     else refresh();
+    afterNavLayout(item);
+  }
+
+  function keepCardClearOfLane() {
+    if (!docked() || !mainEl || !laneEl || tourOn) return;
+    var section = reachedSection();
+    var card = section && (section.querySelector(".card") || section.querySelector(".copy"));
+    if (!card) return;
+    var laneTop = laneEl.getBoundingClientRect().top;
+    var rect = card.getBoundingClientRect();
+    var overlap = rect.bottom - (laneTop - 10);
+    if (overlap <= 0) return;
+    var view = viewBounds();
+    if (rect.top - overlap < view.top + 4) return;
+    ignoreScrollUntil = performance.now() + 400;
+    mainEl.scrollTop += overlap;
   }
 
   function resize() {
@@ -636,7 +807,7 @@
       seenSurprise = true;
       surpriseUntil = performance.now() + 1500;
     }
-    if (nextStop && nextStop.classList.contains("project-wrap") && !tourOn) {
+    if (nextStop && (nextStop.classList.contains("project-wrap") || nextStop.id === "other-projects") && !tourOn) {
       if (lastLandedProject !== nextStop.id) {
         lastLandedProject = nextStop.id;
         if (!arrowDriven()) playBeep();
@@ -871,6 +1042,14 @@
   // scrolls and a tap on it never reaches what is underneath.
   function hostSpeech() {
     var root = pageScroller();
+    if (docked()) {
+      if (laneEl && speech.nextSibling !== laneEl) {
+        document.body.insertBefore(speech, laneEl);
+      } else if (!laneEl && speech.parentNode !== document.body) {
+        document.body.appendChild(speech);
+      }
+      return null;
+    }
     if (root) {
       if (speech.parentNode !== root) root.appendChild(speech);
     } else if (speech.parentNode !== document.body) {
@@ -879,112 +1058,293 @@
     return root;
   }
 
-  function bubbleSize(width, room) {
-    var key = width + "|" + room + "|" + (tourOn ? "t" : "h") + "|" + speechText.textContent;
-    speech.style.width = width + "px";
-    speech.style.maxHeight = room + "px";
-    if (!bubbleSizes[key]) bubbleSizes[key] = speech.offsetHeight;
+  // One rule for the floating creature and its box: never over anything the
+  // reader has to read or use. Text is measured line by line.
+  var textNodes = null;
+
+  function collectTextNodes() {
+    textNodes = [];
+    [mainEl, document.querySelector(".site-footer")].forEach(function (root) {
+      if (!root) return;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        if (node.textContent.trim() && !node.parentElement.closest("#speech")) textNodes.push(node);
+      }
+    });
+  }
+
+  function onScreen(rect) {
+    return rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < viewH && rect.right > 0 && rect.left < viewW;
+  }
+
+  function contentRects() {
+    var out = [];
+    var range = document.createRange();
+    if (!textNodes) collectTextNodes();
+    textNodes.forEach(function (node) {
+      if (!onScreen(node.parentElement.getBoundingClientRect())) return;
+      range.selectNodeContents(node);
+      Array.prototype.forEach.call(range.getClientRects(), function (rect) {
+        if (onScreen(rect)) out.push(rect);
+      });
+    });
+    Array.prototype.forEach.call(mainEl.querySelectorAll(".media-frame, input, button, .meter"), function (el) {
+      var rect = el.getBoundingClientRect();
+      if (onScreen(rect)) out.push(rect);
+    });
+    return out;
+  }
+
+  // Cards and notes: their blank parts may be covered, but only as a last resort.
+  function blockRects() {
+    return Array.prototype.map.call(mainEl.querySelectorAll(".card, .slip, .hero-copy"), function (el) {
+      return el.getBoundingClientRect();
+    }).filter(onScreen);
+  }
+
+  // Where a floating thing may go: inside the window, below the bars.
+  function floatArea() {
+    var view = viewBounds();
+    var pad = speechPad();
+    return { left: pad.left, right: viewW - pad.right, top: view.top + 4, bottom: view.bottom - 4 };
+  }
+
+  function inside(box, area) {
+    return box.left >= area.left && box.right <= area.right && box.top >= area.top && box.bottom <= area.bottom;
+  }
+
+  // Half a pixel of rounding does not count.
+  function touches(box, rects) {
+    var n;
+    for (n = 0; n < rects.length; n += 1) {
+      var rect = rects[n];
+      if (Math.min(box.right, rect.right) - Math.max(box.left, rect.left) > 0.5 &&
+          Math.min(box.bottom, rect.bottom) - Math.max(box.top, rect.top) > 0.5) return true;
+    }
+    return false;
+  }
+
+  // Places to try along one axis: an even grid, plus just past every obstacle
+  // edge, so a gap that only just fits is not stepped over.
+  function places(from, to, edges) {
+    var list = [to];
+    var value;
+    for (value = from; value < to; value += 8) list.push(value);
+    edges.forEach(function (edge) {
+      if (edge > from && edge < to) list.push(edge);
+    });
+    return list.sort(function (a, b) { return a - b; });
+  }
+
+  // How many of the sorted places are below the value (or up to it).
+  function countBelow(list, value, orEqual) {
+    var low = 0;
+    var high = list.length;
+    while (low < high) {
+      var mid = (low + high) >> 1;
+      if (list[mid] < value || (orEqual && list[mid] === value)) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+
+  // The best clear place for a width x height box, or null when there is none.
+  function findSpot(width, height, area, rects, score) {
+    if (area.right - area.left < width || area.bottom - area.top < height) return null;
+    var lefts = [];
+    var tops = [];
+    rects.forEach(function (rect) {
+      lefts.push(rect.right, rect.left - width);
+      tops.push(rect.bottom, rect.top - height);
+    });
+    lefts = places(area.left, area.right - width, lefts);
+    tops = places(area.top, area.bottom - height, tops);
+    var cols = lefts.length;
+    var rows = tops.length;
+    var taken = new Uint8Array(cols * rows);
+    rects.forEach(function (rect) {
+      var c0 = countBelow(lefts, rect.left - width + 0.5, true);
+      var c1 = countBelow(lefts, rect.right - 0.5, false);
+      var r0 = countBelow(tops, rect.top - height + 0.5, true);
+      var r1 = countBelow(tops, rect.bottom - 0.5, false);
+      if (c1 <= c0) return;
+      var row;
+      for (row = r0; row < r1; row += 1) taken.fill(1, row * cols + c0, row * cols + c1);
+    });
+    var best = null;
+    var r;
+    var c;
+    for (r = 0; r < rows; r += 1) {
+      for (c = 0; c < cols; c += 1) {
+        if (taken[r * cols + c]) continue;
+        var value = score(lefts[c], tops[r]);
+        if (!best || value < best.score) best = { left: lefts[c], top: tops[r], score: value };
+      }
+    }
+    return best;
+  }
+
+  // The room the drawn creature takes, with its arm out when it is pointing.
+  function footprint(at, aim) {
+    var left = 56;
+    var right = 56;
+    if (aim) {
+      if (aim.x < at.x) left = 80;
+      else right = 80;
+    }
+    return { left: at.x - left, right: at.x + right, top: at.y - (aim ? 60 : 46), bottom: at.y + 54 };
+  }
+
+  // The clear spot nearest to where the creature wants to be.
+  var lastSpot = null;
+  function clearSpot(want, aim, rects) {
+    var area = floatArea();
+    var box = footprint(want, aim);
+    // Its ledge is scrolled away: nothing to move.
+    if (!overlapArea(box, area)) return want;
+    if (inside(box, area) && !touches(box, rects)) return want;
+    var dx = want.x - box.left;
+    var dy = want.y - box.top;
+    var spot = findSpot(box.right - box.left, box.bottom - box.top, area, rects, function (left, top) {
+      var x = left + dx;
+      var y = top + dy;
+      var far = Math.sqrt((x - want.x) * (x - want.x) + (y - want.y) * (y - want.y));
+      if (lastSpot) far += 0.35 * Math.sqrt((x - lastSpot.x) * (x - lastSpot.x) + (y - lastSpot.y) * (y - lastSpot.y));
+      return far;
+    });
+    if (!spot) return want;
+    lastSpot = { x: spot.left + dx, y: spot.top + dy };
+    return lastSpot;
+  }
+
+  function bubbleSize(width) {
+    var key = width + "|" + (tourOn ? "t" : "h") + "|" + speechText.textContent;
+    if (!bubbleSizes[key]) {
+      speech.style.width = width + "px";
+      speech.style.maxHeight = "none";
+      bubbleSizes[key] = speech.offsetHeight;
+    }
     return bubbleSizes[key];
   }
 
-  // Try right, left, above and below the creature. Keep the one that covers the
-  // least, above all not the creature or the thing it is pointing at.
-  function placePhoneSpeech(at) {
-    var root = hostSpeech();
-    var view = viewBounds();
-    var pad = speechPad();
-    var width = Math.round(Math.min(viewW - pad.left - pad.right, speechText.textContent.length > 90 ? 296 : 264));
-    var room = Math.max(96, Math.round(view.bottom - view.top - 12));
-    var height = bubbleSize(width, room);
-    var left = clamp(at.x - width / 2, pad.left, Math.max(pad.left, viewW - width - pad.right));
-    var top = Math.max(view.top + 6, view.bottom - height - 8);
-    var x = left;
-    var y = top;
-    if (root) {
-      var frame = root.getBoundingClientRect();
-      x += root.scrollLeft - frame.left;
-      y += root.scrollTop - frame.top;
-    }
-    speech.style.width = width + "px";
-    speech.style.maxHeight = room + "px";
-    speech.style.left = Math.round(x) + "px";
-    speech.style.top = Math.round(y) + "px";
-    speech.style.setProperty("--tail", Math.round(clamp(at.x - left - 4, 8, width - 16)) + "px");
-    speech.setAttribute("data-side", "above");
-    bubbleSide = "phone";
+  // Beside the creature, clear of it and of everything on the page.
+  var lastBubble = null;
+  var phoneSpeechHeld = false;
+  var phoneSpeechUntil = 0;
+  // Lift the docked copy only when a tap opened the box. Arrows already scroll.
+  var liftDockedCopy = false;
+  function findBubble(at, body, rects) {
+    var area = floatArea();
+    var blocks = blockRects();
+    var prefer = speechText.textContent.length > 90 ? 296 : 264;
+    var obstacles = body ? rects.concat([{ left: body.left - 10, right: body.right + 10, top: body.top - 10, bottom: body.bottom + 10 }]) : rects;
+    var around = body || footprint(at);
+    var best = null;
+    var kept = null;
+    var widths = [prefer, 176, 208, 240, 360, 460].filter(function (width, n) {
+      return (n === 0 || width !== prefer) && width <= area.right - area.left;
+    });
+    widths.forEach(function (width) {
+      var height = bubbleSize(width);
+      function score(left, top) {
+        var dx = Math.max(left - around.right, around.left - left - width, 0);
+        var dy = Math.max(top - around.bottom, around.top - top - height, 0);
+        var cx = left + width / 2 - at.x;
+        var cy = top + height / 2 - at.y;
+        var box = { left: left, top: top, right: left + width, bottom: top + height };
+        return Math.sqrt(dx * dx + dy * dy) + 0.15 * Math.sqrt(cx * cx + cy * cy) +
+          (touches(box, blocks) ? 220 : 0) + Math.abs(prefer - width) * 0.6;
+      }
+      var spot = findSpot(width, height, area, obstacles, score);
+      if (spot && (!best || spot.score < best.score)) best = { left: spot.left, top: spot.top, width: width, height: height, score: spot.score };
+      // Where it is now, so it does not twitch while the creature sways.
+      if (lastBubble && lastBubble.width === width) {
+        var now = { left: lastBubble.left, top: lastBubble.top, right: lastBubble.left + width, bottom: lastBubble.top + height };
+        if (inside(now, area) && !touches(now, obstacles)) kept = { left: now.left, top: now.top, width: width, height: height, score: score(now.left, now.top) };
+      }
+    });
+    if (kept && best && kept.score <= best.score + 30) return kept;
+    return best;
   }
 
-  function placeSpeech(at) {
-    if (speech.hidden) return;
-    if (phoneLane()) {
-      placePhoneSpeech(at);
+  // Phone: the box sits under the page, above the lane, so it never covers copy.
+  // A swipe on the box still scrolls main.
+  function placePhoneSpeech(at) {
+    hostSpeech();
+    var pad = speechPad();
+    var width = Math.round(Math.min(viewW - pad.left - pad.right, viewW - 16));
+    speech.style.position = "relative";
+    speech.style.left = "auto";
+    speech.style.top = "auto";
+    speech.style.width = "auto";
+    speech.style.maxHeight = "none";
+    speech.style.marginLeft = pad.left + "px";
+    speech.style.marginRight = pad.right + "px";
+    speech.setAttribute("data-side", "above");
+    speech.style.setProperty("--tail", Math.round(clamp(at.x - pad.left - 4, 12, width - 20)) + "px");
+    // Opening the box shortens main. Lift the copy that was on screen so the
+    // box does not sit on the GitHub line or the card the reader was looking at.
+    if (!phoneSpeechHeld) {
+      phoneSpeechHeld = true;
+      // Layout may still be the tall scroller on the first frame.
+      phoneSpeechUntil = performance.now() + 400;
+    }
+    if (performance.now() < phoneSpeechUntil) keepDockedCopyVisible();
+    else keepTourTitleVisible();
+  }
+
+  function keepDockedCopyVisible() {
+    if (!docked() || !mainEl || speech.hidden) return;
+    if (tourOn) {
+      keepTourTitleVisible();
       return;
     }
+    if (!liftDockedCopy) return;
+    var copy = said && said.target;
+    if (!copy) return;
+    var view = mainEl.getBoundingClientRect();
+    var box = copy.getBoundingClientRect();
+    var heading = copy.querySelector("h1, h2, .slip-title") || copy;
+    var head = heading.getBoundingClientRect();
+    var delta = 0;
+    if (box.bottom > view.bottom - 6) {
+      delta = box.bottom - (view.bottom - 6);
+      // Keep the first line on screen when it is already in view, including
+      // the opening eyebrow above the heading. A card whose top has scrolled
+      // away may lift past that heading so the last line stays visible.
+      var keepTop = box.top >= view.top - 2 ? box.top : head.top;
+      var room = keepTop - (view.top + 6);
+      if (delta > room) delta = Math.max(0, room);
+    }
+    if (delta <= 1) return;
+    ignoreScrollUntil = performance.now() + 400;
+    mainEl.scrollTop += delta;
+  }
+
+  function keepTourTitleVisible() {
+    if (!tourOn || tourPaused || tourUserScrolled || !docked() || !mainEl || tourIndex < 0) return;
+    var item = ITEMS[tourIndex];
+    if (!item) return;
+    var view = mainEl.getBoundingClientRect();
+    var top = item.section.getBoundingClientRect().top;
+    var delta = top < view.top - 2 ? top - view.top - 8 : 0;
+    // A note lower in its section has its own title to keep on screen.
+    if (item.slip) {
+      var title = item.slip.querySelector(".slip-title").getBoundingClientRect();
+      if (title.bottom - delta > view.bottom + 2) delta = title.bottom - view.bottom + 8;
+    }
+    if (Math.abs(delta) <= 1) return;
+    ignoreScrollUntil = performance.now() + 400;
+    mainEl.scrollTop += delta;
+  }
+
+  function showSpeechAt(spot, at) {
     var root = hostSpeech();
-    var line = spokenLine();
-    var view = viewBounds();
-    var minY = view.top + 6;
-    var maxY = view.bottom - 6;
-    var room = Math.max(96, Math.round(maxY - minY));
-    var pad = speechPad();
-    var prefer = Math.round(Math.min(viewW - pad.left - pad.right, speechText.textContent.length > 90 ? 296 : 264));
-    var body = { left: at.x - 48, right: at.x + 48, top: at.y - 46, bottom: at.y + 48 };
-    var target = line && line.target ? line.target.getBoundingClientRect() : null;
-    var aim = target ? aimAt(line) : null;
-    var rects = blocks.map(function (el) {
-      var rect = el.getBoundingClientRect();
-      return { rect: rect, weight: el.classList.contains("media-frame") ? 0.35 : 1 };
-    });
-    var best = null;
-    ["right", "left", "above", "below"].forEach(function (side) {
-      var width = prefer;
-      if (side === "right") width = Math.floor(Math.min(prefer, viewW - pad.right - body.right - 12));
-      if (side === "left") width = Math.floor(Math.min(prefer, body.left - 12 - pad.left));
-      if (width < 176) return;
-      var height = bubbleSize(width, room);
-      var beside = side === "right" || side === "left";
-      // Beside: level with it, hanging down from it, or standing up from it.
-      // Above and below: centred, or reaching to one side.
-      var slides = beside
-        ? [at.y - height / 2, body.top, body.bottom - height]
-        : [at.x - width / 2, at.x - 24, at.x + 24 - width];
-      slides.forEach(function (slide, align) {
-        var left = slide;
-        var top = slide;
-        if (side === "right") left = body.right + 12;
-        if (side === "left") left = body.left - 12 - width;
-        if (side === "above") top = body.top - 14 - height;
-        if (side === "below") top = body.bottom + 12;
-        left = clamp(left, pad.left, Math.max(pad.left, viewW - width - pad.right));
-        top = clamp(top, minY, Math.max(minY, maxY - height));
-        var box = { left: left, top: top, right: left + width, bottom: top + height };
-        var covered = overlapArea(box, body);
-        var cost = covered ? 1000000 + covered * 100 : 0;
-        rects.forEach(function (block) {
-          cost += overlapArea(box, block.rect) * block.weight;
-        });
-        if (target) cost += overlapArea(box, target) * 3;
-        if (aim) {
-          var tx = aim.x - at.x;
-          var ty = aim.y - at.y;
-          var bx = left + width / 2 - at.x;
-          var by = top + height / 2 - at.y;
-          var facing = (tx * bx + ty * by) / (Math.sqrt((tx * tx + ty * ty) * (bx * bx + by * by)) || 1);
-          if (facing > 0.6) cost += 20000 * facing;
-        }
-        var spot = side + align;
-        // A small lean towards the centred spot, and towards the one it has now.
-        if (align) cost += 600;
-        if (spot === bubbleSide) cost -= 6000;
-        if (!best || cost < best.cost) best = { cost: cost, spot: spot, side: side, left: left, top: top, width: width, height: height };
-      });
-    });
-    if (!best) return;
-    bubbleSide = best.spot;
-    speech.style.width = best.width + "px";
-    speech.style.maxHeight = room + "px";
-    var x = best.left;
-    var y = best.top;
+    speech.style.width = spot.width + "px";
+    speech.style.maxHeight = "none";
+    var x = spot.left;
+    var y = spot.top;
     if (root) {
       var frame = root.getBoundingClientRect();
       x += root.scrollLeft - frame.left;
@@ -992,10 +1352,48 @@
     }
     speech.style.left = Math.round(x) + "px";
     speech.style.top = Math.round(y) + "px";
-    var across = best.side === "above" || best.side === "below";
-    var tail = across ? at.x - best.left - 4 : at.y - best.top - 4;
-    speech.style.setProperty("--tail", Math.round(clamp(tail, 8, (across ? best.width : best.height) - 16)) + "px");
-    speech.setAttribute("data-side", best.side);
+    // The tail only when the box really is next to the creature.
+    // Prefer the edge the creature actually faces, so a box below it does not
+    // park the square on the first letters at the top-left corner.
+    var side = "";
+    var near = 140;
+    var boxRight = spot.left + spot.width;
+    var boxBottom = spot.top + spot.height;
+    var faces = [];
+    if (at.x <= spot.left) {
+      faces.push({ side: "right", gap: spot.left - at.x, aligned: at.y >= spot.top && at.y <= boxBottom });
+    }
+    if (at.x >= boxRight) {
+      faces.push({ side: "left", gap: at.x - boxRight, aligned: at.y >= spot.top && at.y <= boxBottom });
+    }
+    if (at.y <= spot.top) {
+      faces.push({ side: "below", gap: spot.top - at.y, aligned: at.x >= spot.left && at.x <= boxRight });
+    }
+    if (at.y >= boxBottom) {
+      faces.push({ side: "above", gap: at.y - boxBottom, aligned: at.x >= spot.left && at.x <= boxRight });
+    }
+    faces = faces.filter(function (face) { return face.gap < near; });
+    faces.sort(function (a, b) {
+      if (a.aligned !== b.aligned) return a.aligned ? -1 : 1;
+      return b.gap - a.gap;
+    });
+    if (faces.length) side = faces[0].side;
+    if (side) {
+      var across = side === "above" || side === "below";
+      var tail = across ? at.x - spot.left - 4 : at.y - spot.top - 4;
+      var span = (across ? spot.width : spot.height) - 20;
+      speech.style.setProperty("--tail", Math.round(clamp(tail, 12, Math.max(12, span))) + "px");
+      speech.setAttribute("data-side", side);
+    } else {
+      speech.removeAttribute("data-side");
+      speech.style.removeProperty("--tail");
+    }
+  }
+
+  function clearSpeechStyle() {
+    speech.style.position = "";
+    speech.style.marginLeft = "";
+    speech.style.marginRight = "";
   }
 
   function syncStitch() {
@@ -1019,7 +1417,8 @@
   function draw(now) {
     if (plain) return;
     resize();
-    var points = phoneLane() ? lanePoints() : perches.map(anchor);
+    if (docked() === reading.docked) reading.section = reachedSection();
+    var points = docked() ? lanePoints() : perches.map(anchor);
     var ride = points[0];
     var moving = false;
     var arrived = 0;
@@ -1051,7 +1450,7 @@
       dock = -1;
       swingFromHere();
     }
-    if (phoneLane()) {
+    if (docked()) {
       for (s = 0; s < points.length; s += 1) {
         ctx.fillStyle = s === points.length - 1 ? "#6e8f62" : "#8ea584";
         ctx.fillRect(Math.round(points[s].x - 2), Math.round(points[s].y - 2), 4, 4);
@@ -1065,7 +1464,7 @@
     for (s = 0; s < points.length - 1; s += 1) {
       var last = s === points.length - 2;
       var t = 0;
-      var sagAmt = phoneLane() ? 0 : (last && viewW <= 900 ? 18 : SAG[s] || 48);
+      var sagAmt = docked() ? 0 : SAG[s] || 48;
       if (dock >= 0) {
         t = s < dock ? 1 : 0;
       } else if (reduce) {
@@ -1073,16 +1472,15 @@
       } else if (!locked) {
         t = segmentProgress(points[s], points[s + 1], last);
       }
-      if (phoneLane()) drawSilk(points[s], points[s + 1], 1, 0);
-      else if (viewW > 900) drawSilk(points[s], points[s + 1], t, sagAmt);
-      else drawSilk({ x: 12 + insetPx("--safe-left"), y: points[s].y }, { x: 12 + insetPx("--safe-left"), y: points[s + 1].y }, t, 0);
+      if (docked()) drawSilk(points[s], points[s + 1], 1, 0);
+      else drawSilk(points[s], points[s + 1], t, sagAmt);
       if (locked || dock >= 0) continue;
       if (t < 0.995) {
         ride = silkPoint(t, points[s], points[s + 1], sagAmt);
         activeT = t;
         arrived = t >= 0.62 ? s + 1 : s;
         moving = !reduce && t > 0.04 && t < 0.96;
-        if (moving) ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * (phoneLane() ? 4 : 12);
+        if (moving) ride.x += Math.sin(now / 260) * Math.sin(t * Math.PI) * (docked() ? 4 : 12);
         locked = true;
       } else {
         ride = points[s + 1];
@@ -1091,7 +1489,7 @@
       }
     }
 
-    if (phoneLane()) {
+    if (docked()) {
       arrived = Math.max(0, stops.indexOf(reachedSection()));
       if (reduce) {
         ride = points[arrived] || points[0];
@@ -1133,7 +1531,7 @@
       ride = { x: ride.x, y: ride.y };
       clampRideToGap(ride);
     }
-    if (phoneLane() && points[0]) ride.y = points[0].y;
+    if (docked() && points[0]) ride.y = points[0].y;
     if (glide) {
       var u = (time - glide.start) / GLIDE_MS;
       if (u >= 1) {
@@ -1172,6 +1570,7 @@
     var pulled = Math.abs(pull.x) + Math.abs(pull.y) > 0.5;
 
     setStop(arrived);
+    followSaidProject();
     watchAwards();
     renderSpeech();
     var line = spokenLine();
@@ -1184,7 +1583,7 @@
     else lift += ((line ? 1 : 0) - lift) * 0.16;
     if (lift < 0.01) lift = 0;
     var raised = 0;
-    if (lift && !phoneLane()) {
+    if (lift && !docked()) {
       var view = viewBounds();
       var seenY = clamp(at.y, view.top + 50, Math.max(view.top + 50, view.bottom - 54));
       var off = seenY - at.y;
@@ -1195,42 +1594,88 @@
       at = { x: at.x + (seenX - at.x) * lift, y: at.y + off * lift };
     }
     var lifted = raised > 0.5;
+    var clear = true;
+    var hidden = false;
+    var bubble = null;
+    if (!docked()) {
+      var dragging = drag && drag.moved;
+      var rects = contentRects();
+      var aimRect = line && line.target ? line.target.getBoundingClientRect() : null;
+      var toward = aimRect ? { x: aimRect.left + aimRect.width / 2 } : (line ? at : null);
+      var spot = dragging ? at : clearSpot(at, toward, rects);
+      if (line) {
+        clearSpeechStyle();
+        bubble = findBubble(spot, footprint(spot, toward), rects);
+        if (!bubble) {
+          // No room beside it: place the box first, then fit the creature round it.
+          bubble = findBubble(spot, null, rects);
+          if (bubble && !dragging) {
+            rects = rects.concat([{ left: bubble.left, top: bubble.top, right: bubble.left + bubble.width, bottom: bubble.top + bubble.height }]);
+            spot = clearSpot(at, toward, rects);
+          }
+        }
+      }
+      // Where there is no clear place for it or its box, both stay away.
+      hidden = !dragging && (touches(footprint(spot, toward), rects) || (!!line && !bubble));
+      // Ease over to the clear spot; on the way it passes behind the page.
+      var ease = reduce || dragging ? 1 : 0.25;
+      dodge.x += (spot.x - at.x - dodge.x) * ease;
+      dodge.y += (spot.y - at.y - dodge.y) * ease;
+      at = { x: at.x + dodge.x, y: at.y + dodge.y };
+      clear = !touches(footprint(at, toward), rects);
+    } else {
+      dodge.x = 0;
+      dodge.y = 0;
+    }
     shown.x = at.x;
     shown.y = at.y;
+    speech.style.visibility = hidden ? "hidden" : "";
 
     // The box goes first: small talk points at it.
-    placeSpeech(at);
+    if (!speech.hidden) {
+      if (docked()) placePhoneSpeech(at);
+      else if (bubble) {
+        lastBubble = bubble;
+        showSpeechAt(bubble, at);
+      }
+    } else {
+      lastBubble = null;
+      phoneSpeechHeld = false;
+      phoneSpeechUntil = 0;
+    }
     var aim = line ? aimAt(line, true) : null;
-    var onTop = !!line || pulled || lifted;
+    var onTop = pulled || (!hidden && (!!line || lifted) && clear);
     showTopLayer(onTop);
     var stageCtx = ctx;
+    // The silk it climbed on stays behind the page, so it crosses no text.
+    if (!hidden && (pulled || lifted)) drawRope(ride, at);
     if (onTop) ctx = topCtx;
-    if (pulled || lifted) drawRope(ride, at);
-    if (phoneLane()) {
+    if (docked()) {
       ctx.save();
       ctx.translate(at.x, at.y);
       ctx.scale(0.6, 0.6);
       ctx.translate(-at.x, -at.y);
     }
-    drawCreature(at.x, at.y, phase, pulled ? !reduce : moving, pulled ? "hurry" : mood, dizzy, tilt, aim);
-    if (phoneLane()) ctx.restore();
+    if (!hidden) drawCreature(at.x, at.y, phase, pulled ? !reduce : moving, pulled ? "hurry" : mood, dizzy, tilt, aim);
+    if (docked()) ctx.restore();
     ctx = stageCtx;
 
-    var hit = phoneLane() ? 64 : 128;
+    var hit = docked() ? 64 : 128;
     var hitX = at.x - hit / 2;
-    var hitY = at.y - hit / 2 - (phoneLane() ? 0 : 10);
-    if (phoneLane() && laneEl) {
+    var hitY = at.y - hit / 2 - (docked() ? 0 : 10);
+    if (docked() && laneEl) {
       var laneBox = laneEl.getBoundingClientRect();
       hitX = clamp(hitX, 0, Math.max(0, viewW - hit));
       hitY = clamp(hitY, laneBox.top, Math.max(laneBox.top, laneBox.bottom - hit));
     }
     mascot.style.transform = "translate(" + Math.round(hitX) + "px," + Math.round(hitY) + "px)";
-    syncMascotHit(lifted);
+    syncMascotHit(lifted && clear);
+    if (hidden) mascot.style.pointerEvents = "none";
     syncStitch();
   }
 
   function clampRideToGap(ride) {
-    if (viewW <= 900 || !ride) return;
+    if (docked() || !ride) return;
     var best = null;
     var bestDist = Infinity;
     var n;
@@ -1245,8 +1690,11 @@
       }
     }
     if (!best || bestDist > 220) return;
-    var card = best.querySelector(".card").getBoundingClientRect();
-    var media = best.querySelector(".media-frame").getBoundingClientRect();
+    var cardEl = best.querySelector(".card");
+    var mediaEl = best.querySelector(".media-frame");
+    if (!cardEl || !mediaEl || !mediaEl.getClientRects().length) return;
+    var card = cardEl.getBoundingClientRect();
+    var media = mediaEl.getBoundingClientRect();
     var left = best.classList.contains("is-flip") ? media.right : card.right;
     var right = best.classList.contains("is-flip") ? card.left : media.left;
     if (right - left < 56) return;
@@ -1274,7 +1722,7 @@
   function syncMascotHit(over) {
     if (!mascot) return;
     var root = pageScroller();
-    if (phoneLane()) {
+    if (docked()) {
       mascot.style.pointerEvents = "auto";
       mascotShield.style.width = "0px";
       mascotShield.style.height = "0px";
@@ -1525,12 +1973,15 @@
     setTourState("travel");
     updateTourUi();
     refresh();
-    // The two notes share a ledge, so moving between them needs no scroll.
+    // The two notes share a ledge, so moving between them needs no scroll
+    // unless the note itself is off the reading area.
     if (!item.slip || from !== item.section || shownRatio(item.section) < 0.6) scrollToEl(item.section);
+    else revealItem(item);
     tourAdvanceTimer = window.setTimeout(function () {
       tourAdvanceTimer = 0;
       if (!tourOn || tourPaused) return;
       playTourClip(item);
+      revealItem(item);
     }, reduce ? 40 : 700);
   }
 
@@ -1581,9 +2032,9 @@
     tourPausedScrolled = false;
     tourUserScrolled = false;
     updateTourUi();
-    scrollToEl(ITEMS[index].section);
     if (soundOn) sayItem(ITEMS[index]);
     else refresh();
+    afterNavLayout(ITEMS[index]);
   }
 
   function pauseTour() {
@@ -1700,6 +2151,7 @@
     var view = tourOn && keepView ? captureView() : null;
     var keep = tourOn && !view ? ITEMS[tourIndex].section : null;
     setTourState("idle");
+    dock = -1;
     tourClipPending = false;
     tourClipStarted = false;
     tourPausedScrolled = false;
@@ -1721,6 +2173,7 @@
     syncSlips();
     plainBtn.setAttribute("aria-pressed", String(plain));
     plainBtn.textContent = plain ? "Pixel view" : "Plain reading";
+    syncOpeningDock();
     if (plain) {
       stopTour();
       stopLoop();
@@ -1749,7 +2202,10 @@
   // Scrolling never stops a tour: it follows the reader once the page rests.
   function onUserScrollIntent(fromScrollEvent) {
     if (fromScrollEvent && performance.now() < ignoreScrollUntil) return;
-    if (!fromScrollEvent) ignoreScrollUntil = 0;
+    if (!fromScrollEvent) {
+      ignoreScrollUntil = 0;
+      navSeq += 1;
+    }
     dockLeft = true;
     if (!tourOn) {
       navIndex = -1;
@@ -1763,7 +2219,10 @@
     tourBusy = true;
     if (tourState === "travel") clearTourAdvance();
     if (tourSettleTimer) window.clearTimeout(tourSettleTimer);
-    tourSettleTimer = window.setTimeout(onScrollSettled, SETTLE_MS);
+    tourSettleTimer = window.setTimeout(function () {
+      onScrollSettled();
+      keepCardClearOfLane();
+    }, SETTLE_MS);
   }
 
   if (menuBtn) {
@@ -1827,14 +2286,26 @@
     });
   }
 
+  var viewProjects = document.getElementById("view-projects");
+  if (viewProjects) {
+    viewProjects.addEventListener("click", function (event) {
+      event.preventDefault();
+      scrollToEl(document.getElementById("projects") || projects[0]);
+    });
+  }
+
   function onMascotTap() {
     hopUntil = performance.now() + 640;
     var running = tourState === "travel" || tourState === "play";
     // A running tour is already saying it out loud: just a hop.
     if (running && soundOn) return;
-    var item = running ? ITEMS[tourIndex] : viewedProject();
+    // After Previous or Next, and until the reader scrolls, that item is the one.
+    var item = running ? ITEMS[tourIndex] : (navIndex >= 0 ? ITEMS[navIndex] : viewedItem());
     if (item) {
+      liftDockedCopy = true;
       sayItem(item);
+      saidLock = true;
+      ignoreScrollUntil = performance.now() + 500;
       return;
     }
     var line = GREETINGS[greetTurn];
@@ -2060,6 +2531,19 @@
     pointerY = event.clientY / Math.max(1, viewH);
   }, { passive: true });
 
+  // Crossing the dock line changes what scrolls: keep the reader's place.
+  if (dockQuery.addEventListener) {
+    dockQuery.addEventListener("change", function () {
+      var section = tourOn ? ITEMS[tourIndex].section : reading.section;
+      reading.docked = docked();
+      syncOpeningDock();
+      if (plain || !section) return;
+      window.requestAnimationFrame(function () {
+        scrollToEl(section);
+      });
+    });
+  }
+
   window.addEventListener("resize", function () {
     // A new width wraps the boxes differently: drop the held height.
     if (window.innerWidth !== heldWidth) {
@@ -2069,11 +2553,13 @@
     if (!phoneLane()) setMenu(false);
     bubbleSizes = {};
     resize();
+    syncOpeningDock();
     if (!plain) draw(performance.now());
   });
 
   function onPageScroll() {
     if (performance.now() >= ignoreTabScrollUntil) onUserScrollIntent(true);
+    if (performance.now() >= ignoreScrollUntil) saidLock = false;
     followSaidProject();
     if (reduce && !plain) draw(0);
   }
@@ -2089,6 +2575,27 @@
     return !!(node && node.closest && node.closest(".tour-bar, .hud"));
   }
 
+  function scrollMainBy(dy) {
+    if (!mainEl) return;
+    mainEl.scrollTop += dy;
+  }
+
+  var speechTouchY = null;
+  speech.addEventListener("touchstart", function (event) {
+    if (!docked() || !event.changedTouches[0]) return;
+    speechTouchY = event.changedTouches[0].clientY;
+  }, { passive: true });
+  speech.addEventListener("touchmove", function (event) {
+    if (!docked() || speechTouchY == null || !event.changedTouches[0]) return;
+    var y = event.changedTouches[0].clientY;
+    scrollMainBy(speechTouchY - y);
+    speechTouchY = y;
+  }, { passive: true });
+  speech.addEventListener("wheel", function (event) {
+    if (!docked() || !mainEl) return;
+    scrollMainBy(event.deltaY);
+  }, { passive: true });
+
   window.addEventListener("wheel", function (event) {
     onUserScrollIntent(false);
   }, { passive: true });
@@ -2096,10 +2603,23 @@
     if (eventInControls(event)) return;
     onUserScrollIntent(false);
   }, { passive: true });
+  if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+  if (lightboxBackdrop) lightboxBackdrop.addEventListener("click", closeLightbox);
+
   window.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && lightbox && !lightbox.hidden) {
+      closeLightbox();
+      return;
+    }
     if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
       setMenu(false);
       if (menuBtn) menuBtn.focus({ preventScroll: true });
+      return;
+    }
+    // Close is the only control in the open box: Tab stays on it.
+    if (event.key === "Tab" && lightbox && !lightbox.hidden) {
+      event.preventDefault();
+      lightboxClose.focus({ preventScroll: true });
       return;
     }
     if (event.key === "Tab") {
@@ -2137,6 +2657,7 @@
   }
 
   resize();
+  syncOpeningDock();
   syncStitch();
   renderSpeech();
   start();

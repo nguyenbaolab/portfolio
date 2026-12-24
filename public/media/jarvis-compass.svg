@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" role="img" aria-labelledby="title desc">
+  <title id="title">jarvis-compass flow</title>
+  <desc id="desc">A Telegram message reaches the worker. The model chooses tools. Code computes dates and day load. The store keeps plans and tasks. A morning digest is sent without calling the model. Open the full architecture image for the detailed diagram.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#efe6d2"/>
+    </marker>
+  </defs>
+  <rect width="720" height="420" fill="#121814"/>
+  <g font-family="Segoe UI, sans-serif" fill="#e7e2d6">
+    <rect x="40" y="36" width="180" height="56" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="130" y="70" text-anchor="middle" font-size="16">Telegram chat</text>
+
+    <rect x="270" y="36" width="180" height="56" rx="4" fill="#18201b" stroke="#e0a15a"/>
+    <text x="360" y="70" text-anchor="middle" font-size="16">Worker</text>
+
+    <rect x="500" y="36" width="180" height="56" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="590" y="70" text-anchor="middle" font-size="16">Claude tools</text>
+
+    <rect x="155" y="168" width="180" height="56" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="245" y="202" text-anchor="middle" font-size="16">Code: dates, load</text>
+
+    <rect x="385" y="168" width="180" height="56" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="475" y="202" text-anchor="middle" font-size="16">Postgres store</text>
+
+    <rect x="155" y="300" width="180" height="56" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="245" y="334" text-anchor="middle" font-size="16">Confirm if over 8h</text>
+
+    <rect x="385" y="300" width="180" height="56" rx="4" fill="#18201b" stroke="#8ea584"/>
+    <text x="475" y="334" text-anchor="middle" font-size="16">Morning digest</text>
+  </g>
+  <g fill="none" stroke="#efe6d2" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M220 64 h50"/>
+    <path d="M450 64 h50"/>
+    <path d="M360 92 v40 H245 v36"/>
+    <path d="M360 92 v40 H475 v36"/>
+    <path d="M245 224 v76"/>
+    <path d="M475 224 v76"/>
+  </g>
+</svg>
