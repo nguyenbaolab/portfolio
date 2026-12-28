@@ -111,6 +111,7 @@
       <h2><a href="https://github.com/nguyenbaolab/varasto" rel="noopener noreferrer">Varasto</a></h2>
       <p>A warehouse and inventory app built for a small retail warehouse.</p>
       <p class="tech">React Native (Expo), TypeScript, Zustand, Supabase</p>
+      <p class="arch-link"><a href="https://diagrams.vietbao0811.workers.dev/varasto/" target="_blank" rel="noopener noreferrer">View architecture</a></p>
       <ol class="beat-list">
         <li class="is-on"><strong>Problem.</strong> Staff on the shop floor had to walk to the back warehouse to see if an item was still there.</li>
         <li><strong>Hard part.</strong> The phone has to show a zone map, lots, expiry dates, and a barcode scan, with updates on every device.</li>
@@ -133,6 +134,7 @@
       <h2><a href="https://github.com/nguyenbaolab/muisti" rel="noopener noreferrer">muisti</a></h2>
       <p>A web app for learning Finnish vocabulary from decks you upload yourself.</p>
       <p class="tech">React, TypeScript, Vite, Tailwind CSS, Supabase, Cloudflare</p>
+      <p class="arch-link"><a href="https://diagrams.vietbao0811.workers.dev/muisti/" target="_blank" rel="noopener noreferrer">View architecture</a></p>
       <ol class="beat-list">
         <li class="is-on"><strong>Problem.</strong> A fixed course is a poor fit when the learner already has a word list from somewhere else.</li>
         <li><strong>Hard part.</strong> The file parser is plain code, with a 500-line cap. Each deck keeps 10 to 30 words in learning at once.</li>
@@ -150,7 +152,7 @@
   </section>
   </div>
 
-  <section id="other-projects" class="other-wrap stop" data-label="Other projects" data-tour="Two smaller projects sit here. discord-study-coach is a Discord bot for a task board, check-ins, deadline reminders, and a weekly summary. jobwatch_intake reads a job-posting draft, validates it, and stores it as JSON." data-audio="audio/tour-other-projects.ogg">
+  <section id="other-projects" class="other-wrap stop" data-label="Other projects" data-tour="Two smaller projects sit here. discord-study-coach is a Discord bot for a task board, check-ins, deadline reminders, and a weekly summary. jobwatch_intake is a local tool for job applications. Code computes the fit score, and you check the draft letter on a review page. Its chat calls five MCP tools, and a write waits until you press Confirm. The demo runs on a scripted fake model." data-audio="audio/tour-other-projects.ogg">
     <div class="other-copy copy">
       <p class="eyebrow">Also built</p>
       <h2>Other projects</h2>
@@ -161,8 +163,8 @@
       </article>
       <article class="card other-card" data-project="jobwatch_intake">
         <h3><a href="https://github.com/nguyenbaolab/jobwatch_intake" rel="noopener noreferrer">jobwatch_intake</a></h3>
-        <p>The intake step of a job-posting tracker. It reads a draft, validates it, stores JSON, and defines a gold-label format for later scoring.</p>
-        <p class="tech">Python, pytest, Clean Architecture</p>
+        <p>A local job-application tool. Code computes the fit score, and you check the draft letter on a review page. A chat calls five MCP tools, and a write runs only after you press Confirm. The demo uses a scripted fake model.</p>
+        <p class="tech">Python, FastAPI, MCP, pytest, Clean Architecture</p>
       </article>
     </div>
     <div class="perch" data-stop="other-projects" aria-hidden="true"></div>
