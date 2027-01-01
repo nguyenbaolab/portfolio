@@ -109,21 +109,21 @@
     <article class="card" data-project="varasto">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/varasto" rel="noopener noreferrer">Varasto</a></h2>
-      <p>A warehouse and inventory app built for a small retail warehouse.</p>
+      <p>A mobile app for tracking stock in a small retail warehouse and shop floor: where a product is, how much is left, and when each lot expires.</p>
       <p class="tech">React Native (Expo), TypeScript, Zustand, Supabase</p>
       <p class="arch-link"><a href="https://diagrams.vietbao0811.workers.dev/varasto/" target="_blank" rel="noopener noreferrer">View architecture</a></p>
       <ol class="beat-list">
         <li class="is-on"><strong>Problem.</strong> Staff on the shop floor had to walk to the back warehouse to see if an item was still there.</li>
-        <li><strong>Hard part.</strong> The phone has to show a zone map, lots, expiry dates, and a barcode scan, with updates on every device.</li>
-        <li><strong>Result.</strong> A worker can look up the zone, quantity, and expiry on the phone before leaving the shop floor.</li>
+        <li><strong>Hard part.</strong> One product can sit in several zones, each lot with its own quantity and expiry date, and a write-off that is sent again must not deduct stock twice.</li>
+        <li><strong>Result.</strong> Zone maps and barcode scan find a lot on the phone, a Today screen lists what is expiring, discounted, or running low, and discarded stock goes into a monthly loss report.</li>
       </ol>
       <div class="scrub">
         <label for="beats-varasto">Drag the stone along the thread</label>
         <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-varasto" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. Staff on the shop floor had to walk to the back warehouse to see if an item was still there." data-beats="Problem. Staff on the shop floor had to walk to the back warehouse to see if an item was still there.|Hard part. The phone has to show a zone map, lots, expiry dates, and a barcode scan, with updates on every device.|Result. A worker can look up the zone, quantity, and expiry on the phone before leaving the shop floor.">
+        <input id="beats-varasto" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. Staff on the shop floor had to walk to the back warehouse to see if an item was still there." data-beats="Problem. Staff on the shop floor had to walk to the back warehouse to see if an item was still there.|Hard part. One product can sit in several zones, each lot with its own quantity and expiry date, and a write-off that is sent again must not deduct stock twice.|Result. Zone maps and barcode scan find a lot on the phone, a Today screen lists what is expiring, discounted, or running low, and discarded stock goes into a monthly loss report.">
       </div>
     </article>
-    <figure class="media-frame" data-media="media/varasto.webp" data-alt="Varasto zone map with sample warehouse data: dry goods, drinks, and cold zones on a 6 by 6 grid.">
+    <figure class="media-frame" data-media="media/varasto.webp" data-alt="Varasto Today screen in Vietnamese with sample data: an overdue lot and a lot expiring today, with buttons to move, discount, or write off stock.">
     </figure>
     <div class="perch" data-stop="varasto" aria-hidden="true"></div>
   </section>
