@@ -406,13 +406,13 @@
     return item.section.getAttribute("data-label") || item.section.id;
   }
 
-  // Card and media for a project, the copy block everywhere else.
+  // Cards and media for a project, the copy block everywhere else.
   function contentRect(section) {
-    var card = section.querySelector(".card");
-    if (!card) return (section.querySelector(".copy") || section).getBoundingClientRect();
-    var a = card.getBoundingClientRect();
+    var cards = section.querySelectorAll(".card");
+    if (!cards.length) return (section.querySelector(".copy") || section).getBoundingClientRect();
+    var a = cards[0].getBoundingClientRect();
     var media = section.querySelector(".media-frame");
-    if (!media || !media.getClientRects().length) return { top: a.top, bottom: a.bottom };
+    if (!media || !media.getClientRects().length) return { top: a.top, bottom: cards[cards.length - 1].getBoundingClientRect().bottom };
     var b = media.getBoundingClientRect();
     return { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
   }
@@ -761,8 +761,11 @@
     if (!line) {
       speech.hidden = true;
     } else {
-      if (speechText.textContent !== line.text) speechText.textContent = line.text;
+      var changed = speechText.textContent !== line.text;
+      if (changed) speechText.textContent = line.text;
       speech.hidden = false;
+      // A new line starts at its first words, even if the last one was scrolled.
+      if (changed) speechText.scrollTop = 0;
     }
     var at = currentIndex();
     setOff(hudPrev, at <= 0);
