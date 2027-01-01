@@ -377,6 +377,40 @@ html.js body:not(.plain) .awards-wrap .perch {
   grid-row: 1;
 }
 
+/* Other projects sits on the right and Experience on the left, each with its
+   ledge on the inner side. Narrower windows keep the stacked layout. */
+@media (min-width: 701px) {
+  html.js body:not(.plain) .other-wrap {
+    grid-template-columns: 8.5rem minmax(0, 36rem);
+    justify-content: end;
+    column-gap: 0.75rem;
+  }
+
+  html.js body:not(.plain) .other-wrap .other-copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  html.js body:not(.plain) .other-wrap .perch {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  html.js body:not(.plain) .work-wrap.is-left {
+    grid-template-columns: minmax(0, 36rem) 8.5rem;
+    justify-content: start;
+    column-gap: 2.25rem;
+  }
+
+  html.js body:not(.plain) .work-wrap.is-left .work-copy {
+    grid-column: 1;
+  }
+
+  html.js body:not(.plain) .work-wrap.is-left .perch {
+    grid-column: 2;
+  }
+}
+
 html.js body:not(.plain) .contact-wrap {
   display: grid;
   grid-template-columns: minmax(8.5rem, 1fr) auto minmax(8.5rem, 1fr);

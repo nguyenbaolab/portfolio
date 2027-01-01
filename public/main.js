@@ -183,7 +183,7 @@
   var seenSurprise = false;
   var stitchTouched = false;
   // Short drops between the last three ledges, which sit beside their cards.
-  var SAG = [78, 46, 92, 38, 64, 30, 24, 36];
+  var SAG = [78, 46, 92, 38, 64, 52, 30, 24, 36];
   var near = false;
   var pointerX = 0.5;
   var pointerY = 0.5;
