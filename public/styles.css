@@ -1534,6 +1534,12 @@ body.is-tour:not(.plain) .speech-actions {
   html.js body.is-tour:not(.plain) .tour-bar {
     margin-bottom: 0.35rem;
   }
+
+  /* A long tour line scrolls in its box, so the card above stays readable.
+     The half line shows there is more. */
+  html.js body.is-tour:not(.plain) #speech p {
+    max-height: 6.1em;
+  }
 }
 
 /* Short but wide: docked, with the card and its picture still side by side. */
