@@ -83,24 +83,25 @@
     <div class="perch" data-stop="jarvis-compass" aria-hidden="true"></div>
   </section>
 
-  <section class="project-wrap stop is-flip" id="jobwatch" data-tour="Jobwatch is a local tool for job applications, and it never submits one. The problem is reading many postings and writing each letter again. The hard part is that posting text comes from strangers, so a model only reads it, while code computes the fit score and writes the letter. The result is 971 passing tests and an eval gate in CI. It has not been measured with a real model yet." data-audio="audio/tour-jobwatch.ogg">
+  <section class="project-wrap stop is-flip" id="jobwatch" data-tour="Jobwatch is a local tool for job applications, and it never submits one. The problem is reading many postings and writing each letter again. The hard part is that posting text comes from strangers, so the local model only reads it, while code computes the fit score and builds the letter. The result is 1101 passing tests and an eval gate in CI. It has not been measured with a real model yet." data-audio="audio/tour-jobwatch.ogg">
     <article class="card" data-project="jobwatch">
       <p class="eyebrow">Project</p>
       <h2><a href="https://github.com/nguyenbaolab/jobwatch_intake" rel="noopener noreferrer">Jobwatch</a></h2>
-      <p>A local tool for job applications; it never submits one. It scores a posting against your CV, drafts a letter for you to check on a review page, and has a chat that calls five MCP tools.</p>
+      <p>A local tool for job applications; it never submits one. It compares each posting with your profile, helps you prepare a cover letter and CV as PDF or DOCX, and has a chat over five MCP tools.</p>
       <p class="tech">Python, FastAPI, MCP, pytest, GitHub Actions, Clean Architecture</p>
+      <p class="arch-link"><a href="https://diagrams.vietbao0811.workers.dev/jobwatch/" target="_blank" rel="noopener noreferrer">View architecture</a></p>
       <ol class="beat-list">
         <li class="is-on"><strong>Problem.</strong> A job search means reading many postings, checking each against your CV, and writing another letter.</li>
-        <li><strong>Hard part.</strong> Posting text is written by strangers, so a model only reads it. Code computes the fit score and writes the letter from your CV. A write from the chat waits for Confirm, and no tool can mark an application as submitted.</li>
-        <li><strong>Result.</strong> 971 tests pass in CI, with an eval gate that fails the build on a drop. Not yet measured with a real model: the demo and the evals use scripted or recorded replies.</li>
+        <li><strong>Hard part.</strong> Posting text is written by strangers, so the local model only reads it. Code scores the fit, builds the letter, and checks its claims. Chat writes wait for Confirm, and no tool can mark an application as submitted. An optional Claude API mode, off by default, drafts letter paragraphs.</li>
+        <li><strong>Result.</strong> 1101 tests pass in CI, with an eval gate that fails the build on a drop. Not yet measured with a real model: the demo and the evals use scripted or recorded replies.</li>
       </ol>
       <div class="scrub">
         <label for="beats-jobwatch">Drag the stone along the thread</label>
         <span class="meter" aria-hidden="true"><span class="meter-fill"></span></span>
-        <input id="beats-jobwatch" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. A job search means reading many postings, checking each against your CV, and writing another letter." data-beats="Problem. A job search means reading many postings, checking each against your CV, and writing another letter.|Hard part. Posting text is written by strangers, so a model only reads it. Code computes the fit score and writes the letter from your CV. A write from the chat waits for Confirm, and no tool can mark an application as submitted.|Result. 971 tests pass in CI, with an eval gate that fails the build on a drop. Not yet measured with a real model: the demo and the evals use scripted or recorded replies.">
+        <input id="beats-jobwatch" class="beats" type="range" min="0" max="2" step="1" value="0" aria-valuetext="Problem. A job search means reading many postings, checking each against your CV, and writing another letter." data-beats="Problem. A job search means reading many postings, checking each against your CV, and writing another letter.|Hard part. Posting text is written by strangers, so the local model only reads it. Code scores the fit, builds the letter, and checks its claims. Chat writes wait for Confirm, and no tool can mark an application as submitted. An optional Claude API mode, off by default, drafts letter paragraphs.|Result. 1101 tests pass in CI, with an eval gate that fails the build on a drop. Not yet measured with a real model: the demo and the evals use scripted or recorded replies.">
       </div>
     </article>
-    <figure class="media-frame" data-media="media/jobwatch.webp" data-alt="Jobwatch review screen with a made-up posting: a fit score of 100 out of 100, the points for skills, languages, experience and location, and the posting quote behind each reason.">
+    <figure class="media-frame" data-media="media/jobwatch-architecture.webp" data-arch="https://diagrams.vietbao0811.workers.dev/jobwatch/" data-alt="Architecture diagram of Jobwatch: a Gmail label and saved postings go into intake, code prepares the review, and the profile page, letter and CV export, chat and MCP server share a local data directory, with a model server and an optional Claude API outside.">
     </figure>
     <div class="perch" data-stop="jobwatch" aria-hidden="true"></div>
   </section>
